@@ -277,6 +277,8 @@ void StatefulPageItem::set_on_state_callback_(const char *type) {
     this->on_state_callback_ = StatefulPageItem::state_alarm_fn;
   } else if (type == entity_type::lock) {
     this->on_state_callback_ = StatefulPageItem::state_lock_fn;
+  } else if (type == entity_type::valve) {
+    this->on_state_callback_ = StatefulPageItem::state_valve_fn;
   } else if (type == entity_type::weather) {
     this->on_state_callback_ = StatefulPageItem::state_weather_fn;
   } else if (type == entity_type::timer) {
@@ -431,6 +433,14 @@ void StatefulPageItem::state_lock_fn(StatefulPageItem *me) {
     me->icon_value_ = icon_t::lock_open;
   else
     me->icon_value_ = icon_t::lock;
+}
+
+void StatefulPageItem::state_valve_fn(StatefulPageItem *me) {
+  if (me->icon_value_overridden_) return;
+  if (me->is_state(entity_state::open))
+    me->icon_value_ = icon_t::valve_open;
+  else
+    me->icon_value_ = icon_t::valve_closed;
 }
 
 void StatefulPageItem::state_weather_fn(StatefulPageItem *me) {

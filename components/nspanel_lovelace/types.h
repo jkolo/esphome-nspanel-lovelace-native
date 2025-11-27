@@ -153,7 +153,9 @@ struct icon_t {
   static constexpr const icon_char_t* window_open = u8"\uE5B0";
   static constexpr const icon_char_t* window_shutter = u8"\uF11B";
   static constexpr const icon_char_t* window_shutter_open = u8"\uF11D";
-  
+  static constexpr const icon_char_t* valve_closed = u8"\uF066";
+  static constexpr const icon_char_t* valve_open = u8"\uF067";
+
   static constexpr const icon_char_t* none = u8"";
 };
 
@@ -322,7 +324,8 @@ struct entity_type {
   static constexpr const char* timer = "timer";
   static constexpr const char* person = "person";
   static constexpr const char* service = "service";
-  
+  static constexpr const char* valve = "valve";
+
   static constexpr const char* cover = "cover";
   static constexpr const char* sensor = "sensor";
   static constexpr const char* binary_sensor = "binary_sensor";
@@ -768,7 +771,7 @@ inline const icon_char_t *get_icon(
 }
 
 // simple_type_mapping
-static constexpr FrozenCharMap<const icon_char_t *, 22> ENTITY_ICON_MAP {{
+static constexpr FrozenCharMap<const icon_char_t *, 23> ENTITY_ICON_MAP {{
   std::pair<const char*, const icon_char_t*>{entity_type::button, icon_t::gesture_tap_button},
   std::pair<const char*, const icon_char_t*>{entity_type::navigate, icon_t::gesture_tap_button},
   std::pair<const char*, const icon_char_t*>{entity_type::input_button, icon_t::gesture_tap_button},
@@ -784,6 +787,7 @@ static constexpr FrozenCharMap<const icon_char_t *, 22> ENTITY_ICON_MAP {{
   std::pair<const char*, const icon_char_t*>{entity_type::person, icon_t::account},
   std::pair<const char*, const icon_char_t*>{entity_type::vacuum, icon_t::robot_vacuum},
   std::pair<const char*, const icon_char_t*>{entity_type::timer, icon_t::timer_outline},
+  std::pair<const char*, const icon_char_t*>{entity_type::valve, icon_t::valve_closed},
 
   std::pair<const char*, const icon_char_t*>{entity_type::nav_up, icon_t::arrow_up_bold},
   std::pair<const char*, const icon_char_t*>{entity_type::nav_prev, icon_t::arrow_left_bold},
@@ -973,7 +977,7 @@ static constexpr FrozenCharMap<std::array<const icon_char_t *, 4>, 10> COVER_MAP
   std::pair<const char*, std::array<const icon_char_t*, 4>>{entity_cover_type::window, {icon_t::window_open, icon_t::window_closed, icon_t::arrow_up, icon_t::arrow_down}},
 }};
 
-static constexpr FrozenCharMap<const char *, 29> ENTITY_RENDER_TYPE_MAP {{
+static constexpr FrozenCharMap<const char *, 30> ENTITY_RENDER_TYPE_MAP {{
   std::pair<const char*, const char*>{entity_type::cover, entity_render_type::shutter},
   std::pair<const char*, const char*>{entity_type::light, entity_type::light},
 
@@ -982,12 +986,13 @@ static constexpr FrozenCharMap<const char *, 29> ENTITY_RENDER_TYPE_MAP {{
   std::pair<const char*, const char*>{entity_type::automation, entity_type::switch_},
 
   std::pair<const char*, const char*>{entity_type::fan, entity_type::fan},
-  
+
   std::pair<const char*, const char*>{entity_type::button, entity_type::button},
   std::pair<const char*, const char*>{entity_type::input_button, entity_type::button},
   std::pair<const char*, const char*>{entity_type::scene, entity_type::button},
   std::pair<const char*, const char*>{entity_type::script, entity_type::button},
   std::pair<const char*, const char*>{entity_type::lock, entity_type::button},
+  std::pair<const char*, const char*>{entity_type::valve, entity_type::button},
   std::pair<const char*, const char*>{entity_type::vacuum, entity_type::button},
   std::pair<const char*, const char*>{entity_type::navigate, entity_type::button},
   std::pair<const char*, const char*>{entity_type::service, entity_type::button},
@@ -1039,6 +1044,7 @@ inline const char *get_entity_type(const std::string &entity_id) {
   else if (type == entity_type::timer) return entity_type::timer;
   else if (type == entity_type::person) return entity_type::person;
   else if (type == entity_type::service) return entity_type::service;
+  else if (type == entity_type::valve) return entity_type::valve;
   else if (type == entity_type::scene) return entity_type::scene;
   else if (type == entity_type::script) return entity_type::script;
 

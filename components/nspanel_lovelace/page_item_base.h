@@ -219,6 +219,7 @@ protected:
   static void state_sun_fn(StatefulPageItem *me);
   static void state_alarm_fn(StatefulPageItem *me);
   static void state_lock_fn(StatefulPageItem *me);
+  static void state_valve_fn(StatefulPageItem *me);
   static void state_weather_fn(StatefulPageItem *me);
   static void state_timer_fn(StatefulPageItem *me);
 
