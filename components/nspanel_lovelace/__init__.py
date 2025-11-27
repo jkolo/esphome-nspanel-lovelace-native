@@ -112,7 +112,8 @@ BUILTIN_ICON_MAP: list = [
     ["E594",icon_t.weather_partly_cloudy],["EF34",icon_t.weather_partly_snowy_rainy],["E595",icon_t.weather_pouring],["E596",icon_t.weather_rainy],
     ["E597",icon_t.weather_snowy],["E598",icon_t.weather_sunny],["E59A",icon_t.weather_sunset_down],["E59B",icon_t.weather_sunset_up],
     ["E59C",icon_t.weather_windy],["E59D",icon_t.weather_windy_variant],["E5AD",icon_t.window_closed],["E5B0",icon_t.window_open],
-    ["F11B",icon_t.window_shutter],["F11D",icon_t.window_shutter_open],["F066",icon_t.valve_closed],["F067",icon_t.valve_open]
+    ["F11B",icon_t.window_shutter],["F11D",icon_t.window_shutter_open],["F067",icon_t.valve_open],["F066",icon_t.valve_closed],
+    ["F71C",icon_t.fan_auto],["FA78",icon_t.sun_snowflake_variant]
 ]
 
 CONF_INCOMING_MSG = "on_incoming_msg"
