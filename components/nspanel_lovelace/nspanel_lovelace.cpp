@@ -577,6 +577,9 @@ void NSPanelLovelace::process_command_(const std::string &message) {
       this->update_datetime();
     }
 #endif
+  } else if (tokens.at(1) == action_type::renderCurrentPage) {
+    ESP_LOGD(TAG, "Received renderCurrentPage request");
+    this->render_current_page_();
   }
 
   this->incoming_msg_callback_.call(message);
