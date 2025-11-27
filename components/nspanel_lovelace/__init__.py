@@ -66,7 +66,7 @@ ENTITY_TYPES = [
     'sensor','binary_sensor','light','switch','scene','timer','weather','navigate',
     'alarm_control_panel','input_boolean','button','input_button','cover','fan',
     'automation','script','climate','media_player','select','input_select',
-    'number','input_number','text','input_text','lock','sun','person','vacuum'
+    'number','input_number','text','input_text','lock','sun','person','vacuum','valve'
 ]
 REQUIRED_TRANSLATION_KEYS = [
     "none","unknown","preset_mode","swing_mode","fan_mode","activity","away","boost",
@@ -112,7 +112,7 @@ BUILTIN_ICON_MAP: list = [
     ["E594",icon_t.weather_partly_cloudy],["EF34",icon_t.weather_partly_snowy_rainy],["E595",icon_t.weather_pouring],["E596",icon_t.weather_rainy],
     ["E597",icon_t.weather_snowy],["E598",icon_t.weather_sunny],["E59A",icon_t.weather_sunset_down],["E59B",icon_t.weather_sunset_up],
     ["E59C",icon_t.weather_windy],["E59D",icon_t.weather_windy_variant],["E5AD",icon_t.window_closed],["E5B0",icon_t.window_open],
-    ["F11B",icon_t.window_shutter],["F11D",icon_t.window_shutter_open]
+    ["F11B",icon_t.window_shutter],["F11D",icon_t.window_shutter_open],["F066",icon_t.valve_closed],["F067",icon_t.valve_open]
 ]
 
 CONF_INCOMING_MSG = "on_incoming_msg"

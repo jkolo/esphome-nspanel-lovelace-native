@@ -174,6 +174,7 @@ void NSPanelLovelace::setup() {
         entity->is_type(entity_type::sun) ||
         entity->is_type(entity_type::vacuum) ||
         entity->is_type(entity_type::lock) ||
+        entity->is_type(entity_type::valve) ||
         entity->is_type(entity_type::person)) {
       add_state_subscription = true;
     }
@@ -1903,10 +1904,18 @@ void NSPanelLovelace::process_button_press_(
       auto entity = this->get_entity_(entity_id);
       if (entity == nullptr) return;
       this->call_ha_service_(entity_type,
-        entity->is_state(entity_state::locked) 
-          ? ha_action_type::unlock 
+        entity->is_state(entity_state::locked)
+          ? ha_action_type::unlock
           : ha_action_type::lock,
         entity_id);
+    } else if (entity_type == entity_type::valve) {
+      auto entity = this->get_entity_(entity_id);
+      if (entity == nullptr) return;
+      if (entity->is_state(entity_state::open)) {
+        this->call_ha_service_("valve", "close_valve", entity_id);
+      } else {
+        this->call_ha_service_("valve", "open_valve", entity_id);
+      }
     }
   }
   // media cards
