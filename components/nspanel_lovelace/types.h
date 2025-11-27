@@ -153,7 +153,11 @@ struct icon_t {
   static constexpr const icon_char_t* window_open = u8"\uE5B0";
   static constexpr const icon_char_t* window_shutter = u8"\uF11B";
   static constexpr const icon_char_t* window_shutter_open = u8"\uF11D";
-  
+  static constexpr const icon_char_t* valve_open = u8"\uF067";
+  static constexpr const icon_char_t* valve_closed = u8"\uF066";
+  static constexpr const icon_char_t* fan_auto = u8"\uF71C";
+  static constexpr const icon_char_t* sun_snowflake_variant = u8"\uFA78";
+
   static constexpr const icon_char_t* none = u8"";
 };
 
