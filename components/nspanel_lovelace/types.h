@@ -927,8 +927,8 @@ static constexpr FrozenCharMap<Icon, 15> WEATHER_ICON_MAP {{
 
 // climate_mapping
 static constexpr FrozenCharMap<const icon_char_t *, 7> CLIMATE_ICON_MAP {{
-  std::pair<const char*, const icon_char_t*>{entity_state::auto_, icon_t::calendar_sync},
-  std::pair<const char*, const icon_char_t*>{entity_state::heat_cool, icon_t::calendar_sync},
+  std::pair<const char*, const icon_char_t*>{entity_state::auto_, icon_t::fan_auto},
+  std::pair<const char*, const icon_char_t*>{entity_state::heat_cool, icon_t::sun_snowflake_variant},
   std::pair<const char*, const icon_char_t*>{entity_state::heat, icon_t::fire},
   std::pair<const char*, const icon_char_t*>{entity_state::off, icon_t::power},
   std::pair<const char*, const icon_char_t*>{entity_state::cool, icon_t::snowflake},
