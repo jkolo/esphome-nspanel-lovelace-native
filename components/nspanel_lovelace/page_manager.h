@@ -34,6 +34,7 @@ public:
   std::vector<std::unique_ptr<Page>>::const_iterator end() const;
   
   Page* current_page();
+  const Page* current_page() const;
   // Find the first non-hidden page adjacent to the current page.
   // cycle_mode::none will choose the current page if possible.
   // Combine cycle_mode::none with cycle_mode::backward to cycle backward instead of forward.

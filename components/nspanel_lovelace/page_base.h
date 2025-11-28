@@ -32,6 +32,7 @@ public:
   const std::string &get_uuid() const { return this->uuid_; }
   const std::string &get_title() const { return this->title_; }
   bool is_type(page_type type) const;
+  page_type get_type() const { return this->type_; }
   const char *get_render_type_str() const;
   void set_render_type(page_type type);
   bool is_hidden() const { return this->hidden_; }
