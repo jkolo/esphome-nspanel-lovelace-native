@@ -2265,7 +2265,26 @@ void NSPanelLovelace::process_button_press_(
   else if (button_type == button_type::cardUnlockUnlock) {
     auto page = this->page_mgr_.current_page();
     if (!page || !page->is_type(page_type::cardUnlock)) return;
-    // todo
+
+    auto unlock_card = page_cast<UnlockCard>(page);
+    if (!unlock_card) return;
+
+    // Call unlock service with the entered PIN code
+    if (!value.empty()) {
+      this->call_ha_service_(
+        entity_type,
+        ha_action_type::unlock,
+        {{
+          {to_string(ha_attr_type::entity_id), entity_id},
+          {to_string(ha_attr_type::code), value}
+        }});
+
+      // Store the entered PIN for the card
+      unlock_card->on_pin_entered(value);
+    } else {
+      // Unlock without PIN if value is empty
+      this->call_ha_service_(entity_type, ha_action_type::unlock, entity_id);
+    }
   }
   // select & input_select
   else if (

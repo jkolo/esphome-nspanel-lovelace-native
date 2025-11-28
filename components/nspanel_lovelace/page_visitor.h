@@ -19,6 +19,7 @@ class AlarmCard;
 class ThermoCard;
 class MediaCard;
 class PowerCard;
+class UnlockCard;
 
 class PageVisitor {
 public:
@@ -32,6 +33,7 @@ public:
   virtual bool visit(ThermoCard &) = 0;
   virtual bool visit(MediaCard &) = 0;
   virtual bool visit(PowerCard &) = 0;
+  virtual bool visit(UnlockCard &) = 0;
 };
 
 class InheritancePageVisitor : public PageVisitor {
@@ -46,6 +48,7 @@ public:
   virtual bool visit(ThermoCard &);
   virtual bool visit(MediaCard &);
   virtual bool visit(PowerCard &);
+  virtual bool visit(UnlockCard &);
 };
 
 template<class T = Page>
