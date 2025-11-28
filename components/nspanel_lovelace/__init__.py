@@ -143,6 +143,7 @@ CONF_SCREENSAVER_FORECAST_METHOD = "forecast_method"
 # max weatherUpdate items the HMI can display for each screensaver layout
 SCREENSAVER_TYPE_MAX_ITEMS = {"screensaver": 6, "screensaver2": 15}
 CONF_SCREENSAVER_WEATHER_ICON_COLOR = "icon_color"
+CONF_SCREENSAVER_TIMEZONE_OFFSET = "timezone_offset"
 
 CONF_CARDS = "cards"
 CONF_CARD_TYPE = "type"
@@ -372,6 +373,7 @@ SCHEMA_SCREENSAVER = cv.Schema({
     cv.Optional(CONF_SCREENSAVER_DATE_FORMAT, default="%A, %d. %B %Y"): valid_clock_format('Date format'),
     cv.Optional(CONF_SCREENSAVER_TIME_FORMAT, default="%H:%M"): valid_clock_format('Time format'),
     cv.Optional(CONF_SCREENSAVER_DOUBLE_TAP_TO_UNLOCK, default=False): cv.boolean,
+    cv.Optional(CONF_SCREENSAVER_TIMEZONE_OFFSET, default=0): cv.int_,
     cv.Optional(CONF_SCREENSAVER_WEATHER): cv.Schema({
         cv.Required(CONF_ENTITY_ID): valid_entity_id(),
         cv.Optional(CONF_SCREENSAVER_FORECAST_METHOD, default="template_sensor"): cv.one_of("template_sensor", "service"),
@@ -827,6 +829,8 @@ async def to_code(config):
             cg.add(nspanel.set_date_format(screensaver_config[CONF_SCREENSAVER_DATE_FORMAT]))
         if CONF_SCREENSAVER_TIME_FORMAT in screensaver_config:
             cg.add(nspanel.set_time_format(screensaver_config[CONF_SCREENSAVER_TIME_FORMAT]))
+        if CONF_SCREENSAVER_TIMEZONE_OFFSET in screensaver_config:
+            cg.add(nspanel.set_timezone_offset(screensaver_config[CONF_SCREENSAVER_TIMEZONE_OFFSET]))
 
         if screensaver_config.get(CONF_SCREENSAVER_DOUBLE_TAP_TO_UNLOCK, False):
             cg.add(nspanel.set_double_tap_to_unlock(True))
