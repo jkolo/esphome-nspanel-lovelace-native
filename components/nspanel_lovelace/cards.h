@@ -149,7 +149,7 @@ public:
       const std::string &title);
   MediaCard(const std::string &uuid,
       const std::shared_ptr<Entity> &media_entity,
-      const std::string &title, 
+      const std::string &title,
       const uint16_t sleep_timeout);
   virtual ~MediaCard();
 
@@ -159,6 +159,33 @@ public:
 
 protected:
   std::shared_ptr<Entity> media_entity_;
+};
+
+/*
+ * =============== UnlockCard ===============
+ */
+
+class UnlockCard : public Card, public IEntitySubscriber {
+public:
+  UnlockCard(const std::string &uuid,
+      const std::shared_ptr<Entity> &lock_entity);
+  UnlockCard(const std::string &uuid,
+      const std::shared_ptr<Entity> &lock_entity,
+      const std::string &title);
+  UnlockCard(const std::string &uuid,
+      const std::shared_ptr<Entity> &lock_entity,
+      const std::string &title, const uint16_t sleep_timeout);
+  virtual ~UnlockCard();
+
+  void accept(PageVisitor& visitor) override;
+
+  std::string &render(std::string &buffer) override;
+
+  void on_pin_entered(const std::string &pin);
+
+protected:
+  std::shared_ptr<Entity> lock_entity_;
+  std::string entered_pin_;
 };
 
 } // namespace nspanel_lovelace

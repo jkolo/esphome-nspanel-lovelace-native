@@ -149,13 +149,15 @@ CARD_QR="cardQR"
 CARD_ALARM="cardAlarm"
 CARD_THERMO="cardThermo"
 CARD_MEDIA="cardMedia"
-CARD_TYPE_OPTIONS = [CARD_ENTITIES, CARD_GRID, CARD_GRID2, CARD_QR, CARD_ALARM, CARD_THERMO, CARD_MEDIA]
+CARD_UNLOCK="cardUnlock"
+CARD_TYPE_OPTIONS = [CARD_ENTITIES, CARD_GRID, CARD_GRID2, CARD_QR, CARD_ALARM, CARD_THERMO, CARD_MEDIA, CARD_UNLOCK]
 
 CONF_CARD_QR_TEXT = "qr_text"
 CONF_CARD_ALARM_ENTITY_ID = "alarm_entity_id"
 CONF_CARD_ALARM_SUPPORTED_MODES = "supported_modes"
 CONF_CARD_THERMO_ENTITY_ID = "thermo_entity_id"
 CONF_CARD_MEDIA_ENTITY_ID = "media_entity_id"
+CONF_CARD_UNLOCK_ENTITY_ID = "lock_entity_id"
 
 def load_icons():
     global iconJson
@@ -429,6 +431,8 @@ def validate_config(config):
             add_entity_id(card_config.get(CONF_CARD_THERMO_ENTITY_ID))
         if CONF_CARD_MEDIA_ENTITY_ID in card_config:
             add_entity_id(card_config.get(CONF_CARD_MEDIA_ENTITY_ID))
+        if CONF_CARD_UNLOCK_ENTITY_ID in card_config:
+            add_entity_id(card_config.get(CONF_CARD_UNLOCK_ENTITY_ID))
 
     if CONF_SCREENSAVER in config:
         screensaver_config = config.get(CONF_SCREENSAVER)
@@ -487,6 +491,9 @@ CONFIG_SCHEMA = cv.All(
                     cv.Optional(CONF_CARD_ENTITIES): cv.ensure_list(SCHEMA_CARD_ENTITY),
                     cv.Required(CONF_CARD_MEDIA_ENTITY_ID): valid_entity_id(['media_player'])
                 }),
+                CARD_UNLOCK: SCHEMA_CARD_BASE.extend({
+                    cv.Required(CONF_CARD_UNLOCK_ENTITY_ID): valid_entity_id(['lock'])
+                }),
             },
             default_type=CARD_GRID))
         ),
@@ -510,6 +517,7 @@ QRCard = nspanel_lovelace_ns.class_("QRCard")
 AlarmCard = nspanel_lovelace_ns.class_("AlarmCard")
 ThermoCard = nspanel_lovelace_ns.class_("ThermoCard")
 MediaCard = nspanel_lovelace_ns.class_("MediaCard")
+UnlockCard = nspanel_lovelace_ns.class_("UnlockCard")
 
 DeleteItem = nspanel_lovelace_ns.class_("DeleteItem")
 NavigationItem = nspanel_lovelace_ns.class_("NavigationItem")
@@ -531,6 +539,7 @@ PAGE_MAP = {
     CARD_ALARM: ["nspanel_card_", AlarmCard, PageType.cardAlarm, AlarmButtonItem],
     CARD_THERMO: ["nspanel_card_", ThermoCard, PageType.cardThermo, None],
     CARD_MEDIA: ["nspanel_card_", MediaCard, PageType.cardMedia, GridCardEntityItem],
+    CARD_UNLOCK: ["nspanel_card_", UnlockCard, PageType.cardUnlock, None],
 }
 
 def get_new_uuid(prefix: str = ""):
@@ -828,11 +837,13 @@ async def to_code(config):
         #     cg.add(card_class.set_sleep_timeout(sleep_timeout))
         #     cg.add(cg.RawExpression(f"{card_variable}->set_sleep_timeout({sleep_timeout})"))
 
-        if card_config[CONF_CARD_TYPE] in [CARD_ALARM, CARD_THERMO, CARD_MEDIA]:
+        if card_config[CONF_CARD_TYPE] in [CARD_ALARM, CARD_THERMO, CARD_MEDIA, CARD_UNLOCK]:
             if (card_config[CONF_CARD_TYPE] == CARD_ALARM):
                 entity_id_key = CONF_CARD_ALARM_ENTITY_ID
             elif (card_config[CONF_CARD_TYPE] == CARD_THERMO):
                 entity_id_key = CONF_CARD_THERMO_ENTITY_ID
+            elif (card_config[CONF_CARD_TYPE] == CARD_UNLOCK):
+                entity_id_key = CONF_CARD_UNLOCK_ENTITY_ID
             else:
                 entity_id_key = CONF_CARD_MEDIA_ENTITY_ID
             cg.add(cg.RawExpression(

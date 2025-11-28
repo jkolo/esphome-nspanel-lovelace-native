@@ -479,5 +479,74 @@ std::string &MediaCard::render(std::string &buffer) {
   return buffer;
 }
 
+/*
+ * =============== UnlockCard ===============
+ */
+
+UnlockCard::UnlockCard(const std::string &uuid,
+    const std::shared_ptr<Entity> &lock_entity) :
+    Card(page_type::cardUnlock, uuid),
+    lock_entity_(lock_entity),
+    entered_pin_("") {
+  lock_entity->add_subscriber(this);
+}
+
+UnlockCard::UnlockCard(const std::string &uuid,
+    const std::shared_ptr<Entity> &lock_entity,
+    const std::string &title) :
+    Card(page_type::cardUnlock, uuid, title),
+    lock_entity_(lock_entity),
+    entered_pin_("") {
+  lock_entity->add_subscriber(this);
+}
+
+UnlockCard::UnlockCard(
+    const std::string &uuid,
+    const std::shared_ptr<Entity> &lock_entity,
+    const std::string &title, const uint16_t sleep_timeout) :
+    Card(page_type::cardUnlock, uuid, title, sleep_timeout),
+    lock_entity_(lock_entity),
+    entered_pin_("") {
+  lock_entity->add_subscriber(this);
+}
+
+UnlockCard::~UnlockCard() {
+  lock_entity_->remove_subscriber(this);
+}
+
+void UnlockCard::accept(PageVisitor& visitor) { visitor.visit(*this); }
+
+void UnlockCard::on_pin_entered(const std::string &pin) {
+  this->entered_pin_ = pin;
+}
+
+std::string &UnlockCard::render(std::string &buffer) {
+  buffer.assign(this->get_render_instruction())
+      .append(1, SEPARATOR)
+      .append(this->get_title())
+      .append(1, SEPARATOR);
+
+  this->render_nav(buffer).append(1, SEPARATOR);
+
+  buffer.append(this->lock_entity_->get_entity_id());
+  buffer.append(1, SEPARATOR);
+
+  // Lock state
+  buffer.append(this->lock_entity_->get_state());
+  buffer.append(1, SEPARATOR);
+
+  // Lock icon
+  auto icon = this->lock_entity_->is_state(entity_state::locked)
+    ? icon_t::lock : icon_t::lock_open;
+  buffer.append(CHAR8_CAST(icon)).append(1, SEPARATOR);
+
+  // Lock icon color (locked=red, unlocked=green)
+  uint16_t icon_color = this->lock_entity_->is_state(entity_state::locked)
+    ? 0xE243u : 0x0CE6u; // red : green
+  buffer.append(std::to_string(icon_color));
+
+  return buffer;
+}
+
 } // namespace nspanel_lovelace
 } // namespace esphome
