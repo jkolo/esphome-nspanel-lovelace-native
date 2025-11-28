@@ -13,7 +13,7 @@ namespace esphome {
 namespace nspanel_lovelace {
 
 enum class render_page_option : uint8_t {
-  prev, next,
+  prev, next, up,
   // The page that is used when the screen is inactive/sleeping
   screensaver_page,
   // The page that is used when the screen goes from 'inactive' to 'active' (exiting sleep)

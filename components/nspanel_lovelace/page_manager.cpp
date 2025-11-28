@@ -155,5 +155,31 @@ void PageManager::delete_page(const std::string& uuid) {
     delete_page(it->second);
 }
 
+void PageManager::push_history(size_t page_index) {
+  if (page_index >= pages_.size()) return;
+  // Avoid duplicate consecutive entries
+  if (!navigation_history_.empty() && navigation_history_.back() == page_index) return;
+  navigation_history_.push_back(page_index);
+  // Limit history size to prevent unbounded growth
+  if (navigation_history_.size() > 50) {
+    navigation_history_.erase(navigation_history_.begin());
+  }
+}
+
+size_t PageManager::pop_history() {
+  if (navigation_history_.empty()) return SIZE_MAX;
+  size_t index = navigation_history_.back();
+  navigation_history_.pop_back();
+  return index;
+}
+
+bool PageManager::has_history() const {
+  return !navigation_history_.empty();
+}
+
+void PageManager::clear_history() {
+  navigation_history_.clear();
+}
+
 } // namespace nspanel_lovelace
 } // namespace esphome

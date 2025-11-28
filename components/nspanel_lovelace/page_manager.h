@@ -108,11 +108,18 @@ public:
   void delete_page(size_t index);
   void delete_page(const std::string& uuid);
 
+  // Navigation history management
+  void push_history(size_t page_index);
+  size_t pop_history();
+  bool has_history() const;
+  void clear_history();
+
 protected:
   size_t current_index_;
   std::vector<std::unique_ptr<Page>> pages_;
   std::unordered_map<uint8_t, size_t> bookmarks_;
   std::unordered_map<std::string, size_t> uuid_index_map_;
+  std::vector<size_t> navigation_history_;
 };
 
 } // namespace nspanel_lovelace

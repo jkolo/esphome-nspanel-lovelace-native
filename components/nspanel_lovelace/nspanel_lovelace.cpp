@@ -603,12 +603,21 @@ void NSPanelLovelace::render_page_(const std::string &uuid) {
     ESP_LOGW(TAG, "Render page: no current page");
     return;
   }
+  // Save current page to history before navigating away
+  size_t current_index = this->page_mgr_.current_index();
+
   auto page = this->page_mgr_.find_page(uuid, true);
   if (!page) {
     ESP_LOGW(TAG, "Render page: uuid not found %s", uuid.c_str());
     return;
   }
   else if (current_page == page && !this->force_current_page_update_) return;
+
+  // Only push to history if we actually changed pages
+  if (current_page != page) {
+    this->page_mgr_.push_history(current_index);
+  }
+
   this->force_current_page_update_ = false;
   this->render_current_page_();
 }
@@ -624,6 +633,12 @@ void NSPanelLovelace::render_page_(render_page_option d) {
   //   current_page = this->page_mgr_
   //     .find_bookmarked_page((uint8_t)render_page_option::default_page, true);
   // }
+  // Save current page to history before navigating (except for up and screensaver)
+  size_t current_index = this->page_mgr_.current_index();
+  bool should_push_history = (d == render_page_option::next ||
+                              d == render_page_option::prev ||
+                              d == render_page_option::default_page);
+
   Page* page = nullptr;
   switch (d)
   {
@@ -649,6 +664,18 @@ void NSPanelLovelace::render_page_(render_page_option d) {
   case render_page_option::prev:
     page = this->page_mgr_.previous_page();
     break;
+  case render_page_option::up:
+    if (this->page_mgr_.has_history()) {
+      size_t history_index = this->page_mgr_.pop_history();
+      if (history_index != SIZE_MAX) {
+        page = this->page_mgr_.find_page(history_index, true);
+      }
+    }
+    if (!page) {
+      ESP_LOGD(TAG, "Render page: no history, staying on current page");
+      return;
+    }
+    break;
   default:
     ESP_LOGW(TAG, "Render page: invalid render option");
     return;
@@ -667,6 +694,12 @@ void NSPanelLovelace::render_page_(render_page_option d) {
   if (current_page == page && !this->force_current_page_update_) {
     return;
   }
+
+  // Push to history if we're navigating forward (not back via up)
+  if (should_push_history && current_page != page) {
+    this->page_mgr_.push_history(current_index);
+  }
+
   this->force_current_page_update_ = false;
   this->render_current_page_();
 }
@@ -1870,7 +1903,7 @@ void NSPanelLovelace::process_button_press_(
     } else if (entity_type == entity_type::nav_next) {
       this->render_page_(render_page_option::next);
     } else if (entity_type == entity_type::nav_up) {
-      this->render_current_page_();
+      this->render_page_(render_page_option::up);
     } else if (
         entity_type == entity_type::scene ||
         entity_type == entity_type::script) {
