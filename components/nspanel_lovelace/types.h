@@ -444,6 +444,7 @@ enum class page_type : uint8_t {
   cardQR,
   cardPower,
   cardAlarm,
+  cardChart,
   popupLight,
 };
 static constexpr const char* page_type_names [] = {
@@ -459,6 +460,7 @@ static constexpr const char* page_type_names [] = {
   "cardQR",
   "cardPower",
   "cardAlarm",
+  "cardChart",
   "popupLight",
 };
 
