@@ -149,7 +149,7 @@ public:
       const std::string &title);
   MediaCard(const std::string &uuid,
       const std::shared_ptr<Entity> &media_entity,
-      const std::string &title, 
+      const std::string &title,
       const uint16_t sleep_timeout);
   virtual ~MediaCard();
 
@@ -159,6 +159,52 @@ public:
 
 protected:
   std::shared_ptr<Entity> media_entity_;
+};
+
+/*
+ * =============== ChartCard ===============
+ */
+
+class ChartCard : public Card, public IEntitySubscriber {
+public:
+  ChartCard(const std::string &uuid,
+      const std::shared_ptr<Entity> &chart_entity);
+  ChartCard(const std::string &uuid,
+      const std::shared_ptr<Entity> &chart_entity,
+      const std::string &title);
+  ChartCard(const std::string &uuid,
+      const std::shared_ptr<Entity> &chart_entity,
+      const std::string &title,
+      const uint16_t sleep_timeout);
+  virtual ~ChartCard();
+
+  void accept(PageVisitor& visitor) override;
+
+  void on_entity_state_change(const std::string &state) override;
+  void on_entity_attribute_change(ha_attr_type attr, const std::string &value) override;
+
+  void set_max_points(size_t max_points) { this->max_points_ = max_points; }
+  void set_y_min(float y_min) { this->y_min_ = y_min; this->auto_scale_ = false; }
+  void set_y_max(float y_max) { this->y_max_ = y_max; this->auto_scale_ = false; }
+
+  std::string &render(std::string &buffer) override;
+
+protected:
+  std::shared_ptr<Entity> chart_entity_;
+
+  // Circular buffer for data points (timestamp, value)
+  // NOTE: Data is lost on ESP32 restart - this is a memory-only buffer
+  std::vector<std::pair<uint32_t, float>> data_points_;
+  size_t max_points_;
+  size_t write_index_;
+
+  // Y-axis range
+  float y_min_;
+  float y_max_;
+  bool auto_scale_;
+
+  void add_data_point_(float value, uint32_t timestamp);
+  void auto_scale_y_axis_();
 };
 
 } // namespace nspanel_lovelace

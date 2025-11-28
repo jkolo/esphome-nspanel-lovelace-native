@@ -149,13 +149,18 @@ CARD_QR="cardQR"
 CARD_ALARM="cardAlarm"
 CARD_THERMO="cardThermo"
 CARD_MEDIA="cardMedia"
-CARD_TYPE_OPTIONS = [CARD_ENTITIES, CARD_GRID, CARD_GRID2, CARD_QR, CARD_ALARM, CARD_THERMO, CARD_MEDIA]
+CARD_CHART="cardChart"
+CARD_TYPE_OPTIONS = [CARD_ENTITIES, CARD_GRID, CARD_GRID2, CARD_QR, CARD_ALARM, CARD_THERMO, CARD_MEDIA, CARD_CHART]
 
 CONF_CARD_QR_TEXT = "qr_text"
 CONF_CARD_ALARM_ENTITY_ID = "alarm_entity_id"
 CONF_CARD_ALARM_SUPPORTED_MODES = "supported_modes"
 CONF_CARD_THERMO_ENTITY_ID = "thermo_entity_id"
 CONF_CARD_MEDIA_ENTITY_ID = "media_entity_id"
+CONF_CARD_CHART_ENTITY_ID = "chart_entity_id"
+CONF_CARD_CHART_MAX_POINTS = "max_points"
+CONF_CARD_CHART_Y_MIN = "y_min"
+CONF_CARD_CHART_Y_MAX = "y_max"
 
 def load_icons():
     global iconJson
@@ -429,6 +434,8 @@ def validate_config(config):
             add_entity_id(card_config.get(CONF_CARD_THERMO_ENTITY_ID))
         if CONF_CARD_MEDIA_ENTITY_ID in card_config:
             add_entity_id(card_config.get(CONF_CARD_MEDIA_ENTITY_ID))
+        if CONF_CARD_CHART_ENTITY_ID in card_config:
+            add_entity_id(card_config.get(CONF_CARD_CHART_ENTITY_ID))
 
     if CONF_SCREENSAVER in config:
         screensaver_config = config.get(CONF_SCREENSAVER)
@@ -487,6 +494,12 @@ CONFIG_SCHEMA = cv.All(
                     cv.Optional(CONF_CARD_ENTITIES): cv.ensure_list(SCHEMA_CARD_ENTITY),
                     cv.Required(CONF_CARD_MEDIA_ENTITY_ID): valid_entity_id(['media_player'])
                 }),
+                CARD_CHART: SCHEMA_CARD_BASE.extend({
+                    cv.Required(CONF_CARD_CHART_ENTITY_ID): valid_entity_id(['sensor']),
+                    cv.Optional(CONF_CARD_CHART_MAX_POINTS, default=100): cv.int_range(10, 500),
+                    cv.Optional(CONF_CARD_CHART_Y_MIN): cv.float_,
+                    cv.Optional(CONF_CARD_CHART_Y_MAX): cv.float_
+                }),
             },
             default_type=CARD_GRID))
         ),
@@ -510,6 +523,7 @@ QRCard = nspanel_lovelace_ns.class_("QRCard")
 AlarmCard = nspanel_lovelace_ns.class_("AlarmCard")
 ThermoCard = nspanel_lovelace_ns.class_("ThermoCard")
 MediaCard = nspanel_lovelace_ns.class_("MediaCard")
+ChartCard = nspanel_lovelace_ns.class_("ChartCard")
 
 DeleteItem = nspanel_lovelace_ns.class_("DeleteItem")
 NavigationItem = nspanel_lovelace_ns.class_("NavigationItem")
@@ -531,6 +545,7 @@ PAGE_MAP = {
     CARD_ALARM: ["nspanel_card_", AlarmCard, PageType.cardAlarm, AlarmButtonItem],
     CARD_THERMO: ["nspanel_card_", ThermoCard, PageType.cardThermo, None],
     CARD_MEDIA: ["nspanel_card_", MediaCard, PageType.cardMedia, GridCardEntityItem],
+    CARD_CHART: ["nspanel_card_", ChartCard, PageType.cardChart, None],
 }
 
 def get_new_uuid(prefix: str = ""):
@@ -828,11 +843,13 @@ async def to_code(config):
         #     cg.add(card_class.set_sleep_timeout(sleep_timeout))
         #     cg.add(cg.RawExpression(f"{card_variable}->set_sleep_timeout({sleep_timeout})"))
 
-        if card_config[CONF_CARD_TYPE] in [CARD_ALARM, CARD_THERMO, CARD_MEDIA]:
+        if card_config[CONF_CARD_TYPE] in [CARD_ALARM, CARD_THERMO, CARD_MEDIA, CARD_CHART]:
             if (card_config[CONF_CARD_TYPE] == CARD_ALARM):
                 entity_id_key = CONF_CARD_ALARM_ENTITY_ID
             elif (card_config[CONF_CARD_TYPE] == CARD_THERMO):
                 entity_id_key = CONF_CARD_THERMO_ENTITY_ID
+            elif (card_config[CONF_CARD_TYPE] == CARD_CHART):
+                entity_id_key = CONF_CARD_CHART_ENTITY_ID
             else:
                 entity_id_key = CONF_CARD_MEDIA_ENTITY_ID
             cg.add(cg.RawExpression(
@@ -884,6 +901,13 @@ async def to_code(config):
         elif card_config[CONF_CARD_TYPE] == CARD_ALARM:
             for mode in card_config[CONF_CARD_ALARM_SUPPORTED_MODES]:
                 cg.add(card_class.add_arm_button(ALARM_ARM_ACTION.class_(mode)))
+        elif card_config[CONF_CARD_TYPE] == CARD_CHART:
+            if CONF_CARD_CHART_MAX_POINTS in card_config:
+                cg.add(card_class.set_max_points(card_config[CONF_CARD_CHART_MAX_POINTS]))
+            if CONF_CARD_CHART_Y_MIN in card_config:
+                cg.add(card_class.set_y_min(card_config[CONF_CARD_CHART_Y_MIN]))
+            if CONF_CARD_CHART_Y_MAX in card_config:
+                cg.add(card_class.set_y_max(card_config[CONF_CARD_CHART_Y_MAX]))
 
         gen_card_entities(
             card_config.get(CONF_CARD_ENTITIES, []), 

@@ -7,8 +7,10 @@
 #include "page_items.h"
 #include "translations.h"
 #include "types.h"
+#include "esphome/core/hal.h"
 #include <string>
 #include <memory>
+#include <cstdlib>
 
 namespace esphome {
 namespace nspanel_lovelace {
@@ -475,6 +477,200 @@ std::string &MediaCard::render(std::string &buffer) {
     buffer.append(1, SEPARATOR).append(item->render());
   }
   if (this->items_.size() > 0) buffer.append(1, SEPARATOR);
+
+  return buffer;
+}
+
+/*
+ * =============== ChartCard ===============
+ */
+
+ChartCard::ChartCard(const std::string &uuid,
+    const std::shared_ptr<Entity> &chart_entity) :
+    Card(page_type::cardChart, uuid),
+    chart_entity_(chart_entity),
+    max_points_(100),
+    write_index_(0),
+    y_min_(0.0f),
+    y_max_(0.0f),
+    auto_scale_(true) {
+  chart_entity->add_subscriber(this);
+  this->data_points_.reserve(max_points_);
+}
+
+ChartCard::ChartCard(const std::string &uuid,
+    const std::shared_ptr<Entity> &chart_entity,
+    const std::string &title) :
+    Card(page_type::cardChart, uuid, title),
+    chart_entity_(chart_entity),
+    max_points_(100),
+    write_index_(0),
+    y_min_(0.0f),
+    y_max_(0.0f),
+    auto_scale_(true) {
+  chart_entity->add_subscriber(this);
+  this->data_points_.reserve(max_points_);
+}
+
+ChartCard::ChartCard(const std::string &uuid,
+    const std::shared_ptr<Entity> &chart_entity,
+    const std::string &title,
+    const uint16_t sleep_timeout) :
+    Card(page_type::cardChart, uuid, title, sleep_timeout),
+    chart_entity_(chart_entity),
+    max_points_(100),
+    write_index_(0),
+    y_min_(0.0f),
+    y_max_(0.0f),
+    auto_scale_(true) {
+  chart_entity->add_subscriber(this);
+  this->data_points_.reserve(max_points_);
+}
+
+ChartCard::~ChartCard() {
+  chart_entity_->remove_subscriber(this);
+}
+
+void ChartCard::accept(PageVisitor& visitor) { visitor.visit(*this); }
+
+void ChartCard::on_entity_state_change(const std::string &state) {
+  // Try to parse state as float and add to data points
+  if (state.empty() || state == entity_state::unknown || state == entity_state::unavailable) {
+    return;
+  }
+
+  // Use strtof instead of stof to avoid exceptions (ESP-IDF doesn't support them)
+  char *end_ptr = nullptr;
+  float value = std::strtof(state.c_str(), &end_ptr);
+
+  // Check if conversion was successful (end_ptr moved past beginning)
+  if (end_ptr != state.c_str()) {
+    uint32_t timestamp = millis();
+    this->add_data_point_(value, timestamp);
+  }
+  // If conversion failed, silently ignore (non-numeric state)
+}
+
+void ChartCard::on_entity_attribute_change(ha_attr_type attr, const std::string &value) {
+  // Chart card doesn't use attributes currently
+}
+
+void ChartCard::add_data_point_(float value, uint32_t timestamp) {
+  // Implement circular buffer
+  if (this->data_points_.size() < this->max_points_) {
+    // Buffer not full yet, just append
+    this->data_points_.push_back(std::make_pair(timestamp, value));
+  } else {
+    // Buffer full, overwrite oldest entry
+    this->data_points_[this->write_index_] = std::make_pair(timestamp, value);
+  }
+
+  // Update write index for circular buffer
+  this->write_index_ = (this->write_index_ + 1) % this->max_points_;
+
+  // Update Y-axis scaling if auto-scale is enabled
+  if (this->auto_scale_) {
+    this->auto_scale_y_axis_();
+  }
+}
+
+void ChartCard::auto_scale_y_axis_() {
+  if (this->data_points_.empty()) {
+    this->y_min_ = 0.0f;
+    this->y_max_ = 0.0f;
+    return;
+  }
+
+  // Find min and max values in data points
+  float min_val = this->data_points_[0].second;
+  float max_val = this->data_points_[0].second;
+
+  for (const auto &point : this->data_points_) {
+    if (point.second < min_val) min_val = point.second;
+    if (point.second > max_val) max_val = point.second;
+  }
+
+  // Add 10% padding to min/max for better visualization
+  float range = max_val - min_val;
+  if (range < 0.001f) {
+    // Very small range, use fixed padding
+    this->y_min_ = min_val - 1.0f;
+    this->y_max_ = max_val + 1.0f;
+  } else {
+    this->y_min_ = min_val - (range * 0.1f);
+    this->y_max_ = max_val + (range * 0.1f);
+  }
+}
+
+// Format: entityUpd~cardLChart~title~navigation~yAxisLabel~yAxisTicks~xAxisLabel~dataPoints
+// Based on NSPanel Lovelace UI HMI protocol documentation
+std::string &ChartCard::render(std::string &buffer) {
+  buffer.assign(this->get_render_instruction())
+      .append(1, SEPARATOR)
+      .append(this->get_title())
+      .append(1, SEPARATOR);
+
+  this->render_nav(buffer).append(1, SEPARATOR);
+
+  // Y-axis label (use entity's unit of measurement if available)
+  auto &unit = this->chart_entity_->get_attribute(ha_attr_type::unit_of_measurement);
+  buffer.append(unit).append(1, SEPARATOR);
+
+  // Y-axis ticks (min, max for simplicity)
+  // TODO: Could be enhanced with more tick marks
+  buffer.append(std::to_string(static_cast<int>(this->y_min_)))
+      .append(1, ',')
+      .append(std::to_string(static_cast<int>(this->y_max_)))
+      .append(1, SEPARATOR);
+
+  // X-axis label (timestamps - we'll use relative time in minutes)
+  // For simplicity, we'll show "Now" and "-Xm" for oldest point
+  if (!this->data_points_.empty()) {
+    uint32_t now = millis();
+    uint32_t oldest_time = this->data_points_[0].first;
+
+    // Find actual oldest timestamp in circular buffer
+    for (const auto &point : this->data_points_) {
+      if (point.first < oldest_time) {
+        oldest_time = point.first;
+      }
+    }
+
+    uint32_t time_range = now - oldest_time;
+    uint32_t minutes_ago = time_range / 60000; // Convert ms to minutes
+
+    buffer.append("-").append(std::to_string(minutes_ago))
+        .append("m,Now");
+  } else {
+    buffer.append("0,Now");
+  }
+  buffer.append(1, SEPARATOR);
+
+  // Data points - scale to Y-axis range and format as comma-separated values
+  if (!this->data_points_.empty()) {
+    float y_range = this->y_max_ - this->y_min_;
+
+    // Sort data points by timestamp for proper display
+    std::vector<std::pair<uint32_t, float>> sorted_points = this->data_points_;
+    std::sort(sorted_points.begin(), sorted_points.end(),
+        [](const auto &a, const auto &b) { return a.first < b.first; });
+
+    bool first = true;
+    for (const auto &point : sorted_points) {
+      if (!first) {
+        buffer.append(1, ',');
+      }
+      first = false;
+
+      // Normalize value to 0-100 range for display
+      float normalized = 0.0f;
+      if (y_range > 0.001f) {
+        normalized = ((point.second - this->y_min_) / y_range) * 100.0f;
+      }
+
+      buffer.append(std::to_string(static_cast<int>(normalized)));
+    }
+  }
 
   return buffer;
 }
