@@ -100,6 +100,7 @@ public:
     if (time_format.empty()) return;
     this->time_format_ = time_format;
   }
+  void set_timezone_offset(int16_t offset_minutes) { this->timezone_offset_ = offset_minutes; }
 
   void update_date(const char *date_format = "") { this->update_datetime(datetime_mode::date, date_format); }
   void update_time(const char *time_format = "") { this->update_datetime(datetime_mode::time, "", time_format); }
@@ -233,6 +234,7 @@ protected:
   optional<time::RealTimeClock *> time_id_{};
   std::string date_format_ = "%A, %d. %B %Y";
   std::string time_format_ = "%H:%M";
+  int16_t timezone_offset_ = 0;
   uint8_t now_minute_, now_hour_;
   bool time_configured_;
 #endif

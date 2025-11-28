@@ -1507,6 +1507,12 @@ void NSPanelLovelace::update_datetime(const datetime_mode mode, const char *date
     now = esphome::ESPTime::from_epoch_utc(0);
   }
 
+  // Apply timezone offset if configured (in minutes)
+  if (this->timezone_offset_ != 0) {
+    time_t timestamp = now.timestamp + (this->timezone_offset_ * 60);
+    now = ESPTime::from_epoch_local(timestamp);
+  }
+
   // ESP_LOGV(TAG, "datetime update %u,%u %u,%u", now.hour, this->now_hour_, now.minute, this->now_minute_);
   this->now_hour_ = now.hour;
   this->now_minute_ = now.minute;
