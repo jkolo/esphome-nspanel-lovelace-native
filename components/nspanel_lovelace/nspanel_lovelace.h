@@ -134,6 +134,7 @@ public:
   void render_screensaver_page() { this->render_page_(render_page_option::screensaver_page); }
   void render_next_page() { this->render_page_(render_page_option::next); }
   void render_previous_page() { this->render_page_(render_page_option::prev); }
+  void render_up_page() { this->render_page_(render_page_option::up); }
   void render_default_page() { this->render_page_(render_page_option::default_page); }
 
   void notify_on_screensaver(const std::string &heading,
