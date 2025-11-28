@@ -473,6 +473,7 @@ struct action_type {
   static constexpr const char* pageOpenDetail = "pageOpenDetail";
   static constexpr const char* sleepReached = button_type::sleepReached;
   static constexpr const char* startup = "startup";
+  static constexpr const char* renderCurrentPage = "renderCurrentPage";
 };
 
 struct ha_action_type {
