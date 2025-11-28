@@ -64,7 +64,7 @@ ENTITY_TYPES = [
     'sensor','binary_sensor','light','switch','scene','timer','weather','navigate',
     'alarm_control_panel','input_boolean','button','input_button','cover','fan',
     'automation','script','climate','media_player','select','input_select',
-    'number','input_number','text','input_text','lock','sun','person','vacuum'
+    'number','input_number','text','input_text','lock','sun','person','vacuum','valve'
 ]
 REQUIRED_TRANSLATION_KEYS = [
     "none","unknown","preset_mode","swing_mode","fan_mode","activity","away","boost",
