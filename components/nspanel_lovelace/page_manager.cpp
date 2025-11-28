@@ -30,6 +30,11 @@ Page* PageManager::current_page() {
   return pages_[current_index_].get();
 }
 
+const Page* PageManager::current_page() const {
+  if (pages_.empty()) return nullptr;
+  return pages_[current_index_].get();
+}
+
 Page* PageManager::cycle_page(cycle_mode::Flag mode) {
   if (pages_.empty()) return nullptr;
 

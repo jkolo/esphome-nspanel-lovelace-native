@@ -489,6 +489,26 @@ void NSPanelLovelace::set_display_dim(uint8_t inactive, uint8_t active) {
   this->send_buffered_command_();
 }
 
+const std::string& NSPanelLovelace::get_current_page_uuid() const {
+  static const std::string empty;
+  auto page = this->page_mgr_.current_page();
+  if (page == nullptr) return empty;
+  return page->get_uuid();
+}
+
+const std::string& NSPanelLovelace::get_current_page_title() const {
+  static const std::string empty;
+  auto page = this->page_mgr_.current_page();
+  if (page == nullptr) return empty;
+  return page->get_title();
+}
+
+page_type NSPanelLovelace::get_current_page_type() const {
+  auto page = this->page_mgr_.current_page();
+  if (page == nullptr) return page_type::screensaver;
+  return page->get_type();
+}
+
 bool NSPanelLovelace::process_data_() {
   uint32_t at = this->buffer_.size() - 1;
   auto *data = &this->buffer_[0];
@@ -742,8 +762,11 @@ void NSPanelLovelace::render_current_page_() {
   this->popup_page_current_uuid_.clear();
 
   this->set_display_timeout(page->get_sleep_timeout());
-  
+
   this->render_item_update_(page);
+
+  // Trigger page change callback
+  this->page_change_callback_.call(page->get_uuid());
 }
 
 void NSPanelLovelace::render_item_update_() {

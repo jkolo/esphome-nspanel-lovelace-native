@@ -134,6 +134,16 @@ public:
   void set_quiet_mode(bool quiet) { this->quiet_mode_ = quiet; }
   bool get_quiet_mode() const { return this->quiet_mode_; }
 
+  // Current page property getters
+  const std::string& get_current_page_uuid() const;
+  const std::string& get_current_page_title() const;
+  page_type get_current_page_type() const;
+
+  // Page change callback
+  void add_on_page_change_callback(std::function<void(const std::string&)> callback) {
+    this->page_change_callback_.add(std::move(callback));
+  }
+
   void render_screensaver_page() { this->render_page_(render_page_option::screensaver_page); }
   void render_next_page() { this->render_page_(render_page_option::next); }
   void render_previous_page() { this->render_page_(render_page_option::prev); }
@@ -298,6 +308,7 @@ protected:
   Entity* cached_entity_ = nullptr;
 
   CallbackManager<void(std::string)> incoming_msg_callback_;
+  CallbackManager<void(const std::string&)> page_change_callback_;
 
   std::vector<uint8_t> buffer_;
   std::string command_buffer_;
