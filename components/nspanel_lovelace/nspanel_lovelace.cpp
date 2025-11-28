@@ -534,7 +534,9 @@ void NSPanelLovelace::process_command(const std::string &message) {
 #endif
 
 void NSPanelLovelace::process_command_(const std::string &message) {
-  ESP_LOGD(TAG, "TFT CMD IN: %s", message.c_str());
+  if (!this->quiet_mode_) {
+    ESP_LOGD(TAG, "TFT CMD IN: %s", message.c_str());
+  }
 
   std::vector<std::string> tokens;
   tokens.reserve(5);
@@ -1321,7 +1323,9 @@ void NSPanelLovelace::dump_config() {
 }
 
 void NSPanelLovelace::send_nextion_command_(const std::string &command) {
-  ESP_LOGD(TAG, "Sending: %s", command.c_str());
+  if (!this->quiet_mode_) {
+    ESP_LOGD(TAG, "Sending: %s", command.c_str());
+  }
   this->write_str(command.c_str());
   const uint8_t to_send[3] = {0xFF, 0xFF, 0xFF};
   this->write_array(to_send, sizeof(to_send));
@@ -1348,7 +1352,9 @@ void NSPanelLovelace::process_display_command_queue_() {
     ESP_LOGVV(TAG, "Command un-queued (size: %u)", this->command_queue_.size());
   }
 
-  ESP_LOGD(TAG, "TFT CMD OUT: %s", this->command_buffer_.c_str());
+  if (!this->quiet_mode_) {
+    ESP_LOGD(TAG, "TFT CMD OUT: %s", this->command_buffer_.c_str());
+  }
   std::array<uint8_t, 4> crc_data = {
     0x55, 0xBB, 
     static_cast<uint8_t>(command_buffer_.length() & 0xFF),

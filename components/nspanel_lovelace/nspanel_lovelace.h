@@ -126,7 +126,10 @@ public:
 
   bool get_double_tap_to_unlock() const { return this->double_tap_to_unlock_; }
   void set_double_tap_to_unlock(bool value) { this->double_tap_to_unlock_ = value; }
-  
+
+  void set_quiet_mode(bool quiet) { this->quiet_mode_ = quiet; }
+  bool get_quiet_mode() const { return this->quiet_mode_; }
+
   void render_screensaver_page() { this->render_page_(render_page_option::screensaver_page); }
   void render_next_page() { this->render_page_(render_page_option::next); }
   void render_previous_page() { this->render_page_(render_page_option::prev); }
@@ -233,8 +236,9 @@ protected:
   uint8_t now_minute_, now_hour_;
   bool time_configured_;
 #endif
-  
+
   bool double_tap_to_unlock_ = false;
+  bool quiet_mode_ = false;
 
   uint8_t display_active_dim_ = 100;
   uint8_t display_inactive_dim_ = 50;

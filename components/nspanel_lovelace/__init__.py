@@ -120,6 +120,7 @@ CONF_ICON_COLOR = "color"
 CONF_ENTITY_ID = "entity_id"
 CONF_SLEEP_TIMEOUT = "sleep_timeout"
 CONF_DEFAULT_CARD = "default_card"
+CONF_QUIET = "quiet"
 
 CONF_LOCALE = "locale"
 CONF_TEMPERATURE_UNIT = "temperature_unit"
@@ -448,6 +449,7 @@ CONFIG_SCHEMA = cv.All(
         cv.Optional(CONF_SLEEP_TIMEOUT, default=10): cv.int_range(0, 65),
         cv.Optional(CONF_MODEL, default='eu'): cv.one_of('eu', 'us-l', 'us-p'),
         cv.Optional(CONF_DEFAULT_CARD): cv.string_strict,
+        cv.Optional(CONF_QUIET, default=False): cv.boolean,
         cv.Optional(CONF_LOCALE, default={}): SCHEMA_LOCALE,
         cv.Optional(CONF_SCREENSAVER): SCHEMA_SCREENSAVER,
         cv.Optional(CONF_INCOMING_MSG): automation.validate_automation(
@@ -678,6 +680,9 @@ async def to_code(config):
 
     if CONF_SCREENSAVER in config:
         cg.add(nspanel.set_display_timeout(config[CONF_SLEEP_TIMEOUT]))
+
+    if config[CONF_QUIET]:
+        cg.add(nspanel.set_quiet_mode(True))
 
     locale_config = config[CONF_LOCALE]
     global translationJson
