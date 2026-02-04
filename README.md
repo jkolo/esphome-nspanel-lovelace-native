@@ -17,7 +17,7 @@ This library only works with the latest minor versions of ESPHome, older version
 The installation of ESPHome on the ESP32 follows the standard ESPHome build method e.g. `esphome run --device COM6 basic-example.yaml`. It is possible to do OTA updates with the ESPHome CLI after the initial upload.
 
 For the GUI, this project relies on the HMI TFT firmware from the [ESPHome NSPanel Lovelace UI](https://github.com/sairon/esphome-nspanel-lovelace-ui) project. 
-The firmware version reported by the screen needs to be `52` or `53` for it to be compatible with this project.
+The firmware version reported by the screen needs to be `52`, `53`, or higher (v4.7+) for it to be compatible with this project.
 If you don't have the custom HMI TFT firmware installed already you will need to upload the appropriate `nspanel*.tft` file from `v4.3.3` of the project which can be [found here](https://github.com/joBr99/nspanel-lovelace-ui/tree/v4.3.3/HMI). You can upload the correct TFT firmware after installing this component on the ESP32 by using the `upload_tft` service (seen in the [basic example](basic-example.yaml#L64)) exposed by the device in HomeAssistant.
 
 When uploading a TFT:
@@ -36,8 +36,59 @@ The NSPanel has on-board PSRAM which this project makes use of automatically, wh
 ### Icons
 
 - Icon values can be an icon name or hex value (e.g. `hex:E549`). A list of icons can be found here: https://docs.nspanel.pky.eu/icon-cheatsheet.html
+- **Note:** Do not use the `mdi:` prefix (e.g., use `solar-panel` not `mdi:solar-panel`)
 - Icon colours need to be a 16-bit number (0-65535) representing a `rgb565` colour code. This website can be used to select your colour https://chrishewett.com/blog/true-rgb565-colour-picker/ - then you take the rgb565 hex value and convert it to a number (e.g. `#ce79` -> `52857`).
+- **Note:** Icon color must be an integer, not an RGB array. Use an RGB565 converter.
 
+### Brightness Control
+
+You can expose display brightness as Home Assistant number entities for remote control:
+
+```yaml
+nspanel_lovelace:
+  # ... other config ...
+  active_brightness:
+    name: "Display Active Brightness"
+  inactive_brightness:
+    name: "Display Inactive Brightness"
+```
+
+### Screensaver Options
+
+```yaml
+nspanel_lovelace:
+  screensaver:
+    time_id: homeassistant_time
+    date_format: "%A, %d. %B %Y"
+    time_format: "%H:%M"
+    double_tap_to_unlock: false  # Require double tap to exit screensaver
+    brighten_on_wake: false      # First tap brightens display, second tap unlocks
+    timezone_offset: 0           # Offset in seconds for time display
+    weather:
+      entity_id: sensor.weather_forecast_daily
+```
+
+### Quiet Logging
+
+To suppress verbose UART communication logs:
+
+```yaml
+nspanel_lovelace:
+  quiet: true
+```
+
+### Entity Names
+
+When you don't specify a `name:` for an entity in the config, the display will automatically use the `friendly_name` attribute from Home Assistant.
+
+```yaml
+cards:
+  - type: cardGrid
+    entities:
+      - entity_id: sensor.temperature  # Will display HA's friendly_name
+      - entity_id: sensor.humidity
+        name: "Custom Name"            # Will use this instead
+```
 
 # Help Needed!
 
@@ -47,11 +98,18 @@ This is a **beta project** which is not fully functional yet and is subject to c
 There are many UI components missing and the [python build script](components/nspanel_lovelace/__init__.py) is in dire need of refactoring (I butchered it together to get it working but PRs to the ESPHome repo are required to provide more flexibility over code generation).
 
 Currently the following features work:
-- Screensaver with time, date, weather and status icon display
-- Support for `cardGrid`, `cardGrid2`, `cardEntities`, `cardQR`, `cardAlarm`, `cardThermo`, `cardMedia`, `cardPower`
-- Most entity types should display on cards. Lights, switches, sensors and scenes have been tested to work, with additional support for the `popupLight` and `popupTimer` pages.
+- Screensaver with time, date, weather, status icon display, and timezone offset configuration
+- Support for `cardGrid`, `cardGrid2`, `cardEntities`, `cardQR`, `cardAlarm`, `cardThermo`, `cardMedia`, `cardPower`, `cardUnlock`, `cardChart`
+- Most entity types should display on cards including lights, switches, sensors, scenes, valves, and more
+- Support for `popupLight` and `popupTimer` pages
+- GridCard displays sensor values in place of the icon; `value` and `font` per entity override the automatic formatting
+- Automatic use of Home Assistant's `friendly_name` when `name:` is not specified in config
+- Brightness control via Home Assistant number entities (`active_brightness`, `inactive_brightness`)
+- Screensaver enhancements: `double_tap_to_unlock` and `brighten_on_wake` options
+- Navigation history tracking with `navUp` command support
+- Quiet logging option to suppress verbose UART logs
+- ChartCard with sensor history display and Y-axis auto-scaling with hysteresis
 
-There is currently no support for these cards: `cardUnlock`, `cardChart` - but these are planned for the future.
 Please see the [HMI readme](https://github.com/joBr99/nspanel-lovelace-ui/tree/main/HMI) for more info on the cards mentioned above.
 
 ## Power Card (`cardPower`)
