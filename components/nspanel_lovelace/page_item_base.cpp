@@ -479,13 +479,24 @@ void StatefulPageItem::state_sun_fn(StatefulPageItem *me) {
   else
     me->icon_value_ = icon_t::weather_sunset_down;
 }
-// todo: also change colour
 void StatefulPageItem::state_lock_fn(StatefulPageItem *me) {
-  if (me->icon_value_overridden_) return;
-  if (me->is_state(entity_state::unlocked))
-    me->icon_value_ = icon_t::lock_open;
-  else
-    me->icon_value_ = icon_t::lock;
+  if (me->is_state(entity_state::unlocked)) {
+    if (!me->icon_value_overridden_)
+      me->icon_value_ = icon_t::lock_open;
+    if (!me->icon_color_overridden_)
+      me->icon_color_ = 63488u; // red - unlocked is dangerous
+  } else if (me->is_state(entity_state::locked)) {
+    if (!me->icon_value_overridden_)
+      me->icon_value_ = icon_t::lock;
+    if (!me->icon_color_overridden_)
+      me->icon_color_ = 2016u; // green - locked is safe
+  } else {
+    // unlocking, locking, jammed, unknown states
+    if (!me->icon_value_overridden_)
+      me->icon_value_ = icon_t::lock;
+    if (!me->icon_color_overridden_)
+      me->icon_color_ = 38066u; // grey
+  }
 }
 
 void StatefulPageItem::state_valve_fn(StatefulPageItem *me) {

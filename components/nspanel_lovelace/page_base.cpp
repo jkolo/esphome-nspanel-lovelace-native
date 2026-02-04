@@ -63,7 +63,9 @@ void Page::set_on_item_added_callback(
 }
 
 void Page::add_item(const std::shared_ptr<PageItem> &item) {
-  if (item->get_uuid() != entity_type::delete_) {
+  // Skip duplicate check for delete items (their uuid starts with "delete")
+  // Use rfind(..., 0) == 0 as a starts_with equivalent for C++11/14/17
+  if (item->get_uuid().rfind(entity_type::delete_, 0) != 0) {
     for (auto &i : this->items_) {
       if (i->get_uuid() == item->get_uuid())
         return;

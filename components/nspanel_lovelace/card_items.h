@@ -28,7 +28,18 @@ public:
   void on_entity_attribute_change(ha_attr_type attr, const std::string &value) override;
   const std::string &get_value() const { return this->value_; }
 
+  // Set static value override (replaces entity state display)
+  void set_value_override(const std::string &value) { this->value_override_ = value; }
+  const std::string &get_value_override() const { return this->value_override_; }
+
+  // Set font for cardGrid (small=7, medium-icon=4, medium=1)
+  void set_font(const std::string &font);
+  uint8_t get_font_id() const { return this->font_id_; }
+
 protected:
+  std::string value_override_;  // Static value override
+  uint8_t font_id_ = 255;       // Font ID (255=no override, 0=small, 1=medium-icon, 2=medium)
+
   static void state_sensor_fn(StatefulPageItem *me);
   void set_on_state_callback_(const char *type) override;
   std::string &render_(std::string &buffer) override;
@@ -57,8 +68,23 @@ public:
   // number of decimals for numeric states, -1 = show state as received
   void set_precision(int8_t precision) { this->precision_ = precision; }
 
+  // Set static value override (replaces entity state display)
+  void set_value_override(const std::string &value) { this->value_override_ = value; }
+  const std::string &get_value_override() const { return this->value_override_; }
+
+  // Set custom action name for script entities
+  void set_action_name(const std::string &name) { this->action_name_ = name; }
+  const std::string &get_action_name() const { return this->action_name_; }
+
+  // Set status entity for navigate items (tracks another entity's state for icon/color)
+  void set_status_entity_id(std::shared_ptr<Entity> entity) { this->status_entity_ = std::move(entity); }
+  std::shared_ptr<Entity> get_status_entity() const { return this->status_entity_; }
+
 protected:
   int8_t precision_ = -1;
+  std::string value_override_;             // Static value override
+  std::string action_name_;                // Custom action label for scripts
+  std::shared_ptr<Entity> status_entity_;  // Entity to track for navigate items
 
   static void state_generic_fn(StatefulPageItem *me);
   static void state_on_off_fn(StatefulPageItem *me);
