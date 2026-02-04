@@ -48,7 +48,7 @@ protected:
  * =============== CardItem ===============
  */
 
-class CardItem : 
+class CardItem :
     public StatefulPageItem,
     public PageItem_DisplayName {
 public:
@@ -58,6 +58,7 @@ public:
   virtual ~CardItem() {}
 
   void accept(PageItemVisitor& visitor) override;
+  void on_entity_attribute_change(ha_attr_type attr, const std::string &value) override;
 
 protected:
   // output: type~internalName~icon~iconColor~displayName~

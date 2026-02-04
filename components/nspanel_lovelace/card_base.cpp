@@ -72,6 +72,16 @@ CardItem::CardItem(const std::string &uuid, std::shared_ptr<Entity> entity,
 
 void CardItem::accept(PageItemVisitor& visitor) { visitor.visit(*this); }
 
+void CardItem::on_entity_attribute_change(ha_attr_type attr, const std::string &value) {
+  StatefulPageItem::on_entity_attribute_change(attr, value);
+
+  // Use friendly_name as fallback when display_name not explicitly set
+  if (attr == ha_attr_type::friendly_name && !this->is_display_name_overridden()) {
+    this->display_name_ = value;
+    this->set_render_invalid();
+  }
+}
+
 std::string &CardItem::render_(std::string &buffer) {
   StatefulPageItem::render_(buffer);
   if (this->entity_->is_type(entity_type::delete_))
