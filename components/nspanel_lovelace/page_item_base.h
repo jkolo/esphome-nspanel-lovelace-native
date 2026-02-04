@@ -131,9 +131,11 @@ public:
   }
 
   virtual void set_display_name(const std::string &display_name);
+  bool is_display_name_overridden() const { return display_name_overridden_; }
 
 protected:
   std::string display_name_;
+  bool display_name_overridden_ = false;
 
   // output: displayName
   std::string &render_(std::string &buffer) override;

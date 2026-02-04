@@ -591,6 +591,8 @@ enum class ha_attr_type : uint8_t {
   // fan
   percentage,
   percentage_step,
+  // general - added for display name fallback
+  friendly_name,
 };
 
 static constexpr const char* ha_attr_names [] = {
@@ -663,6 +665,8 @@ static constexpr const char* ha_attr_names [] = {
   // fan
   "percentage",
   "percentage_step",
+  // general - added for display name fallback
+  "friendly_name",
 };
 
 inline const char *to_string(ha_attr_type attr) {

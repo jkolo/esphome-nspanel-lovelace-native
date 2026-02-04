@@ -113,7 +113,8 @@ std::string &PageItem_Icon::render_(std::string &buffer) {
 PageItem_DisplayName::PageItem_DisplayName(
     IHaveRenderInvalid *const parent, const std::string &display_name) :
     ISetRenderInvalid(parent),
-    display_name_(display_name) {}
+    display_name_(display_name),
+    display_name_overridden_(!display_name.empty()) {}
 
 void PageItem_DisplayName::set_display_name(const std::string &display_name) {
   this->display_name_ = display_name;
