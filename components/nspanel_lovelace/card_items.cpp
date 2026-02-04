@@ -16,19 +16,68 @@ namespace nspanel_lovelace {
  */
 
 GridCardEntityItem::GridCardEntityItem(
-    const std::string &uuid, std::shared_ptr<Entity> entity) : 
-    CardItem(uuid, std::move(entity)) {
+    const std::string &uuid, std::shared_ptr<Entity> entity) :
+    CardItem(uuid, std::move(entity)),
+    PageItem_Value(this) {
+  this->on_entity_type_change(this->get_type());
   this->render_buffer_.reserve(this->get_render_buffer_reserve_());
 }
 
 GridCardEntityItem::GridCardEntityItem(
-    const std::string &uuid, std::shared_ptr<Entity> entity, 
-    const std::string &display_name) : 
-    CardItem(uuid, std::move(entity), display_name) {
+    const std::string &uuid, std::shared_ptr<Entity> entity,
+    const std::string &display_name) :
+    CardItem(uuid, std::move(entity), display_name),
+    PageItem_Value(this) {
+  this->on_entity_type_change(this->get_type());
   this->render_buffer_.reserve(this->get_render_buffer_reserve_());
 }
 
 void GridCardEntityItem::accept(PageItemVisitor& visitor) { visitor.visit(*this); }
+
+void GridCardEntityItem::on_entity_attribute_change(
+    ha_attr_type attr, const std::string &value) {
+  CardItem::on_entity_attribute_change(attr, value);
+
+  if (attr == ha_attr_type::unit_of_measurement) {
+    this->set_value_postfix(value);
+  }
+
+  if (this->on_state_callback_ && this->is_type(entity_type::sensor)) {
+    this->on_state_callback_(this);
+    this->set_render_invalid();
+  }
+}
+
+void GridCardEntityItem::state_sensor_fn(StatefulPageItem *me) {
+  auto me_ = static_cast<GridCardEntityItem*>(me);
+  me_->value_ = me_->get_state();
+}
+
+void GridCardEntityItem::set_on_state_callback_(const char *type) {
+  if (type == entity_type::sensor) {
+    this->on_state_callback_ = GridCardEntityItem::state_sensor_fn;
+  } else {
+    // Non-sensors use base class callbacks (for icon/color updates)
+    StatefulPageItem::set_on_state_callback_(type);
+  }
+}
+
+std::string &GridCardEntityItem::render_(std::string &buffer) {
+  CardItem::render_(buffer);
+  // Only render value for sensors
+  if (this->is_type(entity_type::sensor)) {
+    return PageItem_Value::render_(buffer);
+  }
+  return buffer;
+}
+
+uint16_t GridCardEntityItem::get_render_buffer_reserve_() const {
+  uint16_t base = CardItem::get_render_buffer_reserve_();
+  if (this->entity_->is_type(entity_type::sensor)) {
+    base += this->value_.length() + this->value_postfix_.length() + 2;
+  }
+  return base;
+}
 
 /*
  * =============== EntitiesCardEntityItem ===============
