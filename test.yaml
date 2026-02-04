@@ -50,8 +50,13 @@ nspanel_lovelace:
     language: en
   sleep_timeout: 10
   default_card: extras_2_card
+  active_brightness:
+    name: ${node_name} Display Active Brightness
+  inactive_brightness:
+    name: ${node_name} Display Inactive Brightness
   screensaver:
     time_id: homeassistant_time
+    brighten_on_wake: true
     weather:
       entity_id: weather.forecast_home
       forecast_method: template_sensor # service
