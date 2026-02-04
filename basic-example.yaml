@@ -28,8 +28,15 @@ external_components:
 
 nspanel_lovelace:
   id: nspanel
+  ## Expose brightness controls to Home Assistant (optional)
+  # active_brightness:
+  #   name: "Display Active Brightness"
+  # inactive_brightness:
+  #   name: "Display Inactive Brightness"
   screensaver:
     time_id: homeassistant_time
+    ## First tap brightens, second tap exits screensaver (useful in dark rooms)
+    # brighten_on_wake: true
   cards:
     - type: cardGrid
       id: front_room
@@ -43,6 +50,15 @@ nspanel_lovelace:
           name: Outer
         - entity_id: scene.front_room_all_default
           name: Default
+
+    ## Sensors on cardGrid automatically show values (e.g., "21.5°C")
+    ## When 'name' is omitted, Home Assistant's friendly_name is used
+    - type: cardGrid
+      title: Climate
+      entities:
+        - entity_id: sensor.outside_temperature
+        - entity_id: sensor.inside_temperature
+        - entity_id: sensor.humidity
 
 logger:
   baud_rate: 115200

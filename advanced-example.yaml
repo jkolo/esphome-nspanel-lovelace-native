@@ -30,6 +30,8 @@ external_components:
 nspanel_lovelace:
   id: nspanel
   sleep_timeout: 10
+  ## Suppress verbose UART communication logs
+  # quiet: true
   # locale:
     ## This can be the ISO 639‑1 language code or a custom json file (i.e. custom.json).
     ## Currently supported languages:
@@ -45,16 +47,25 @@ nspanel_lovelace:
     ##       https://github.com/olicooper/esphome-nspanel-lovelace-native/tree/dev/components/nspanel_lovelace/translations
     # language: en
     # temperature_unit: celcius
+  ## Expose display brightness as Home Assistant number entities for remote control
+  active_brightness:
+    name: "Display Active Brightness"
+  inactive_brightness:
+    name: "Display Inactive Brightness"
   screensaver:
-    # Use this to enable double tapping to exit the screensaver
-    # double_tap_to_unlock: false
     time_id: homeassistant_time
     ## For formatting options see: https://cplusplus.com/reference/ctime/strftime/
     # time_format: '%H:%M'
     # date_format: '%A, %d. %B %Y'
+    ## Timezone offset in seconds (useful if HA timezone differs from display location)
+    # timezone_offset: 0
+    ## Require double tap to exit screensaver
+    # double_tap_to_unlock: false
+    ## First tap brightens display, second tap unlocks (useful for dark rooms)
+    # brighten_on_wake: false
     weather:
       entity_id: !secret weather_entity_id
-      ## NOTE: use this version (after following the instructions on the README) with Home Assistant v4.4.0+
+      ## NOTE: use this version (after following the instructions on the README) with Home Assistant v2024.4+
       # entity_id: sensor.weather_forecast_daily
     # status_icon_left:
     #   entity_id: light.front_room_inner
@@ -126,6 +137,53 @@ nspanel_lovelace:
       title: Thermo Ecobee
       thermo_entity_id: climate.ecobee
       # temperature_unit: fahrenheit
+
+    - type: cardMedia
+      sleep_timeout: 60
+      title: Living Room Speaker
+      media_entity_id: media_player.living_room
+
+    ## cardPower - displays power consumption information
+    - type: cardPower
+      sleep_timeout: 30
+      title: Power Monitor
+      entities:
+        - entity_id: sensor.home_power_consumption
+          name: Total Power
+        - entity_id: sensor.solar_power_production
+          name: Solar
+        - entity_id: sensor.grid_power
+          name: Grid
+
+    ## cardUnlock - PIN entry for locks or secure actions
+    - type: cardUnlock
+      sleep_timeout: 120
+      title: Front Door
+      lock_entity_id: lock.front_door
+
+    ## cardChart - displays sensor history as a line chart
+    - type: cardChart
+      sleep_timeout: 60
+      title: Temperature History
+      chart_entity_id: sensor.outside_temperature
+      ## Maximum number of data points to display (default: 100)
+      # max_points: 100
+      ## Y-axis range (omit for auto-scaling)
+      # y_min: 0
+      # y_max: 40
+
+    ## Example with sensors on cardGrid - values display automatically
+    - type: cardGrid
+      title: Sensors
+      entities:
+        ## When name is omitted, Home Assistant's friendly_name is used automatically
+        - entity_id: sensor.outside_temperature
+        - entity_id: sensor.humidity
+          name: Humidity
+        - entity_id: sensor.pressure
+        ## Valve entity support
+        - entity_id: valve.garden_irrigation
+          name: Irrigation
 
 logger:
   baud_rate: 115200
