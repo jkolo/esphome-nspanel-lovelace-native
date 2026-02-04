@@ -8,14 +8,17 @@ import logging
 from typing import Union
 import os, json
 
-from esphome.components import uart, time, esp32
+from esphome.components import uart, time, esp32, number
 from esphome.const import (
     __version__ as ESPHOME_VERSION,
     CONF_ID,
+    CONF_NAME,
     CONF_TRIGGER_ID,
     CONF_TIME_ID,
     CONF_ESPHOME,
-    CONF_PLATFORMIO_OPTIONS
+    CONF_PLATFORMIO_OPTIONS,
+    ENTITY_CATEGORY_CONFIG,
+    UNIT_PERCENT,
 )
 
 CODEOWNERS = ["@olicooper"]
@@ -23,7 +26,7 @@ DEPENDENCIES = ["uart", "time", "wifi", "api", "esp32", "json"]
 CONFLICTS_WITH = ["psram"]
 
 def AUTO_LOAD():
-    val = ["text_sensor", "json"]
+    val = ["text_sensor", "json", "number"]
     return val
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,6 +41,12 @@ make_shared = cg.std_ns.class_("make_shared")
 unique_ptr = cg.std_ns.class_("unique_ptr")
 nspanel_lovelace_ns = cg.esphome_ns.namespace("nspanel_lovelace")
 NSPanelLovelace = nspanel_lovelace_ns.class_("NSPanelLovelace", cg.Component, uart.UARTDevice)
+DisplayActiveBrightnessNumber = nspanel_lovelace_ns.class_(
+    "DisplayActiveBrightnessNumber", number.Number, cg.Component
+)
+DisplayInactiveBrightnessNumber = nspanel_lovelace_ns.class_(
+    "DisplayInactiveBrightnessNumber", number.Number, cg.Component
+)
 TRANSLATION_ITEM = nspanel_lovelace_ns.enum("translation_item", True)
 icon_t = nspanel_lovelace_ns.enum("icon_t", True)
 custom_icons: dict[str, list] = {}
@@ -137,7 +146,11 @@ CONF_SCREENSAVER_STATUS_ICON_LEFT = "status_icon_left"
 CONF_SCREENSAVER_STATUS_ICON_RIGHT = "status_icon_right"
 CONF_SCREENSAVER_STATUS_ICON_ALT_FONT = "alt_font" # todo: to_code
 CONF_SCREENSAVER_DOUBLE_TAP_TO_UNLOCK = "double_tap_to_unlock"
+CONF_SCREENSAVER_BRIGHTEN_ON_WAKE = "brighten_on_wake"
 CONF_SCREENSAVER_TIMEZONE_OFFSET = "timezone_offset"
+
+CONF_ACTIVE_BRIGHTNESS = "active_brightness"
+CONF_INACTIVE_BRIGHTNESS = "inactive_brightness"
 
 CONF_CARDS = "cards"
 CONF_CARD_TYPE = "type"
@@ -244,11 +257,33 @@ def get_icon_hex(iconLookup: str) -> Union[str, None]:
 
 def valid_icon_value(value):
     if isinstance(value, str):
+        # Check for common mistakes
+        if value.startswith('mdi:'):
+            raise cv.Invalid(
+                f"Icon '{value}' uses unsupported 'mdi:' prefix. "
+                f"Use '{value[4:]}' instead (e.g., 'solar-panel' not 'mdi:solar-panel')"
+            )
         if isinstance(get_icon_hex(value), str):
             return value
-        raise cv.Invalid(f"Icon '{value}' not found! Valid example 'weather-sunny' or 'hex:E598'")
+        raise cv.Invalid(
+            f"Icon '{value}' not found! Valid examples: 'weather-sunny', 'solar-panel', or 'hex:E598'"
+        )
     raise cv.Invalid(
-        f"Must be a string, got {value}. did you forget putting quotes around the value?"
+        f"Must be a string, got {value}. Did you forget putting quotes around the value?"
+    )
+
+def valid_icon_color(value):
+    if isinstance(value, int):
+        if 0 <= value <= 65535:
+            return value
+        raise cv.Invalid(f"Icon color must be between 0 and 65535 (RGB565 format), got {value}")
+    if isinstance(value, list):
+        raise cv.Invalid(
+            f"Icon color must be an integer in RGB565 format (0-65535), not an RGB array. "
+            f"Use an RGB565 converter. Example: yellow [255,255,0] ≈ 65504"
+        )
+    raise cv.Invalid(
+        f"Icon color must be an integer in RGB565 format (0-65535), got {type(value).__name__}"
     )
 
 def valid_uuid(value):
@@ -331,7 +366,7 @@ SCHEMA_ICON = cv.Any(
     valid_icon_value, # icon name
     cv.Schema({
         cv.Optional(CONF_ICON_VALUE): valid_icon_value,
-        cv.Optional(CONF_ICON_COLOR): cv.int_range(0, 65535),
+        cv.Optional(CONF_ICON_COLOR): valid_icon_color,
     })
 )
 
@@ -347,6 +382,7 @@ SCHEMA_SCREENSAVER = cv.Schema({
     cv.Optional(CONF_SCREENSAVER_DATE_FORMAT, default="%A, %d. %B %Y"): valid_clock_format('Date format'),
     cv.Optional(CONF_SCREENSAVER_TIME_FORMAT, default="%H:%M"): valid_clock_format('Time format'),
     cv.Optional(CONF_SCREENSAVER_DOUBLE_TAP_TO_UNLOCK, default=False): cv.boolean,
+    cv.Optional(CONF_SCREENSAVER_BRIGHTEN_ON_WAKE, default=False): cv.boolean,
     cv.Optional(CONF_SCREENSAVER_TIMEZONE_OFFSET, default=0): cv.int_,
     cv.Optional(CONF_SCREENSAVER_WEATHER): cv.Schema({
         cv.Required(CONF_ENTITY_ID): valid_entity_id()
@@ -468,6 +504,17 @@ CONFIG_SCHEMA = cv.All(
         cv.Optional(CONF_QUIET, default=False): cv.boolean,
         cv.Optional(CONF_LOCALE, default={}): SCHEMA_LOCALE,
         cv.Optional(CONF_SCREENSAVER): SCHEMA_SCREENSAVER,
+        # Brightness number entities for Home Assistant control
+        cv.Optional(CONF_ACTIVE_BRIGHTNESS): number.number_schema(
+            DisplayActiveBrightnessNumber,
+            entity_category=ENTITY_CATEGORY_CONFIG,
+            unit_of_measurement=UNIT_PERCENT,
+        ),
+        cv.Optional(CONF_INACTIVE_BRIGHTNESS): number.number_schema(
+            DisplayInactiveBrightnessNumber,
+            entity_category=ENTITY_CATEGORY_CONFIG,
+            unit_of_measurement=UNIT_PERCENT,
+        ),
         cv.Optional(CONF_INCOMING_MSG): automation.validate_automation(
             cv.Schema({
                 cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(NSPanelLovelaceMsgIncomingTrigger),
@@ -715,6 +762,21 @@ async def to_code(config):
     if CONF_SCREENSAVER in config:
         cg.add(nspanel.set_display_timeout(config[CONF_SLEEP_TIMEOUT]))
 
+    # Create brightness number entities if configured
+    if CONF_ACTIVE_BRIGHTNESS in config:
+        conf = config[CONF_ACTIVE_BRIGHTNESS]
+        num = cg.new_Pvariable(conf[CONF_ID])
+        await cg.register_component(num, conf)
+        await number.register_number(num, conf, min_value=1, max_value=100, step=1)
+        cg.add(num.set_parent(nspanel))
+
+    if CONF_INACTIVE_BRIGHTNESS in config:
+        conf = config[CONF_INACTIVE_BRIGHTNESS]
+        num = cg.new_Pvariable(conf[CONF_ID])
+        await cg.register_component(num, conf)
+        await number.register_number(num, conf, min_value=0, max_value=99, step=1)
+        cg.add(num.set_parent(nspanel))
+
     if config[CONF_QUIET]:
         cg.add(nspanel.set_quiet_mode(True))
 
@@ -772,6 +834,8 @@ async def to_code(config):
 
         if screensaver_config.get(CONF_SCREENSAVER_DOUBLE_TAP_TO_UNLOCK, False):
             cg.add(nspanel.set_double_tap_to_unlock(True))
+        if screensaver_config.get(CONF_SCREENSAVER_BRIGHTEN_ON_WAKE, False):
+            cg.add(nspanel.set_brighten_on_wake(True))
 
         screensaver_info = PAGE_MAP[CONF_SCREENSAVER]
         screensaver_class = cg.global_ns.class_(screensaver_info[0])
