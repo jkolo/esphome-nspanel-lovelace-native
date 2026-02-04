@@ -11,6 +11,7 @@
 #include <string>
 #include <memory>
 #include <cstdlib>
+#include <cmath>
 
 namespace esphome {
 namespace nspanel_lovelace {
@@ -667,14 +668,32 @@ void ChartCard::auto_scale_y_axis_() {
 
   // Add 10% padding to min/max for better visualization
   float range = max_val - min_val;
+  float new_y_min, new_y_max;
   if (range < 0.001f) {
     // Very small range, use fixed padding
-    this->y_min_ = min_val - 1.0f;
-    this->y_max_ = max_val + 1.0f;
+    new_y_min = min_val - 1.0f;
+    new_y_max = max_val + 1.0f;
   } else {
-    this->y_min_ = min_val - (range * 0.1f);
-    this->y_max_ = max_val + (range * 0.1f);
+    new_y_min = min_val - (range * 0.1f);
+    new_y_max = max_val + (range * 0.1f);
   }
+
+  // Apply hysteresis: only update Y-axis bounds if change exceeds threshold
+  // This reduces flickering from small value fluctuations
+  float current_range = this->y_max_ - this->y_min_;
+  if (current_range > 0.001f) {
+    float threshold = current_range * Y_AXIS_HYSTERESIS;
+    float min_change = std::abs(new_y_min - this->y_min_);
+    float max_change = std::abs(new_y_max - this->y_max_);
+
+    // Only update if change exceeds hysteresis threshold
+    if (min_change <= threshold && max_change <= threshold) {
+      return; // Skip update, change too small
+    }
+  }
+
+  this->y_min_ = new_y_min;
+  this->y_max_ = new_y_max;
 }
 
 // Format: entityUpd~cardLChart~title~navigation~yAxisLabel~yAxisTicks~xAxisLabel~dataPoints
