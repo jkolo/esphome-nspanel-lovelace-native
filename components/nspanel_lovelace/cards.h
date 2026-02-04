@@ -267,6 +267,9 @@ protected:
   float y_max_;
   bool auto_scale_;
 
+  // Hysteresis for Y-axis auto-scaling (reduce flickering)
+  static constexpr float Y_AXIS_HYSTERESIS = 0.05f; // 5% of range
+
   void add_data_point_(float value, uint32_t timestamp);
   void auto_scale_y_axis_();
 };
