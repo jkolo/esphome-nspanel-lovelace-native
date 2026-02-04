@@ -6,6 +6,8 @@
 #include "helpers.h"
 #include "translations.h"
 #include "types.h"
+#include <cstdio>
+#include <cstdlib>
 #include <type_traits>
 
 namespace esphome {
@@ -48,8 +50,31 @@ void GridCardEntityItem::on_entity_attribute_change(
   }
 }
 
+void GridCardEntityItem::set_font(const std::string &font) {
+  // Font IDs from NSPanel Lovelace UI protocol:
+  // https://github.com/joBr99/nspanel-lovelace-ui/blob/main/apps/nspanel-lovelace-ui/luibackend/pages.py
+  // Note: 255 means "no font override", actual font IDs start from 0
+  if (font == "small") {
+    this->font_id_ = 0;
+  } else if (font == "medium-icon") {
+    this->font_id_ = 1;
+  } else if (font == "medium") {
+    this->font_id_ = 2;
+  } else {
+    this->font_id_ = 255;  // No font override (special marker)
+  }
+}
+
 void GridCardEntityItem::state_sensor_fn(StatefulPageItem *me) {
   auto me_ = static_cast<GridCardEntityItem*>(me);
+
+  // If value_override is set, use it directly
+  if (!me_->value_override_.empty()) {
+    me_->value_ = me_->value_override_;
+    return;
+  }
+
+  // Default: use entity state
   me_->value_ = me_->get_state();
 }
 
@@ -63,12 +88,35 @@ void GridCardEntityItem::set_on_state_callback_(const char *type) {
 }
 
 std::string &GridCardEntityItem::render_(std::string &buffer) {
-  CardItem::render_(buffer);
-  // Only render value for sensors
+  // For sensors, put the value in the icon position (where text is displayed)
+  // because the TFT firmware for cardGrid displays the icon field content
   if (this->is_type(entity_type::sensor)) {
-    return PageItem_Value::render_(buffer);
+    // type~
+    buffer.append(this->render_type_).append(1, SEPARATOR);
+    // uuid~
+    PageItem::render_(buffer).append(1, SEPARATOR);
+    // value (in icon position)~
+    if (!this->value_.empty()) {
+      buffer.append(this->value_);
+      if (!this->value_postfix_.empty()) {
+        buffer.append(this->value_postfix_);
+      }
+    }
+    // Append font override if set (format: value¬fontId)
+    // 255 means "no font override"
+    if (this->font_id_ != 255) {
+      buffer.append("\xc2\xac").append(std::to_string(this->font_id_));
+    }
+    buffer.append(1, SEPARATOR);
+    // iconColor~
+    buffer.append(this->get_icon_color_str()).append(1, SEPARATOR);
+    // displayName~
+    PageItem_DisplayName::render_(buffer).append(1, SEPARATOR);
+    return buffer;
   }
-  return buffer;
+
+  // Non-sensors use standard CardItem rendering
+  return CardItem::render_(buffer);
 }
 
 uint16_t GridCardEntityItem::get_render_buffer_reserve_() const {
@@ -155,6 +203,11 @@ void EntitiesCardEntityItem::on_entity_attribute_change(
 
 void EntitiesCardEntityItem::state_generic_fn(StatefulPageItem *me) {
   auto me_ = static_cast<EntitiesCardEntityItem*>(me);
+  // Use value_override if set, otherwise translate state
+  if (!me_->value_override_.empty()) {
+    me_->value_ = me_->value_override_;
+    return;
+  }
   me_->value_ = get_translation(me_->get_state());
 }
 
@@ -166,6 +219,11 @@ void EntitiesCardEntityItem::state_on_off_fn(StatefulPageItem *me) {
 
 void EntitiesCardEntityItem::state_button_fn(StatefulPageItem *me) {
   auto me_ = static_cast<EntitiesCardEntityItem*>(me);
+  // Use value_override if set, otherwise default translation
+  if (!me_->value_override_.empty()) {
+    me_->value_ = me_->value_override_;
+    return;
+  }
   // frontend.ui.card.button.press
   me_->value_ = get_translation(translation_item::press);
 }
@@ -177,6 +235,11 @@ void EntitiesCardEntityItem::state_scene_fn(StatefulPageItem *me) {
 
 void EntitiesCardEntityItem::state_script_fn(StatefulPageItem *me) {
   auto me_ = static_cast<EntitiesCardEntityItem*>(me);
+  // Use action_name if set, otherwise default translation
+  if (!me_->action_name_.empty()) {
+    me_->value_ = me_->action_name_;
+    return;
+  }
   me_->value_ = get_translation(translation_item::run);
 }
 

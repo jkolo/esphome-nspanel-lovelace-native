@@ -129,7 +129,13 @@ CONF_ICON = "icon"
 CONF_ICON_VALUE = "value"
 CONF_ICON_COLOR = "color"
 CONF_ENTITY_ID = "entity_id"
+CONF_VALUE = "value"
+CONF_FONT = "font"
+CONF_ACTION_NAME = "action_name"
+CONF_STATUS = "status"
 CONF_SLEEP_TIMEOUT = "sleep_timeout"
+
+FONT_OPTIONS = ["small", "medium-icon", "medium"]
 CONF_DEFAULT_CARD = "default_card"
 CONF_QUIET = "quiet"
 
@@ -297,6 +303,12 @@ def valid_uuid(value):
         f'Value must be 30 characters or less in length and contain only numbers, letters and underscores e.g. "living_room_light_1"'
     )
 
+def valid_font(value):
+    """Validate that a given font value is valid."""
+    if value not in FONT_OPTIONS:
+        raise cv.Invalid(f"Font must be one of {FONT_OPTIONS}, got '{value}'")
+    return value
+
 def valid_entity_id(entity_type_allowlist: list[str] = None):
     """Validate that a given entity_id is correctly formatted and present in the entity type allowlist."""
     def validator(value):
@@ -395,6 +407,14 @@ SCHEMA_CARD_ENTITY = cv.Schema({
     cv.Required(CONF_ENTITY_ID): valid_entity_id(),
     cv.Optional(CONF_CARD_ENTITIES_NAME): cv.string,
     cv.Optional(CONF_ICON): SCHEMA_ICON,
+    # Static value override (replaces entity state display)
+    cv.Optional(CONF_VALUE): cv.string,
+    # Font size for cardGrid (small, medium-icon, medium)
+    cv.Optional(CONF_FONT): valid_font,
+    # Custom action label for script entities
+    cv.Optional(CONF_ACTION_NAME): cv.string,
+    # Track another entity's state for icon/color (for navigate items)
+    cv.Optional(CONF_STATUS): valid_entity_id(),
 })
 
 SCHEMA_CARD_BASE = cv.Schema({
@@ -673,6 +693,27 @@ def gen_card_entities(entities_config, card_class: cg.MockObjClass, card_variabl
             f"{make_shared.template(entity_type).__call__(get_new_uuid(), entity_id, display_name)}"))
 
         generate_icon_config(entity_config.get(CONF_ICON, None), entity_class)
+
+        # Set value override (static value that replaces entity state)
+        value_override = entity_config.get(CONF_VALUE, None)
+        if value_override is not None:
+            cg.add(entity_class.set_value_override(value_override))
+
+        # Set font for cardGrid items (small, medium-icon, medium)
+        font = entity_config.get(CONF_FONT, None)
+        if font is not None:
+            cg.add(entity_class.set_font(font))
+
+        # Set action_name for script entities
+        action_name = entity_config.get(CONF_ACTION_NAME, None)
+        if action_name is not None:
+            cg.add(entity_class.set_action_name(action_name))
+
+        # Set status entity for navigate items (tracks another entity's state)
+        status_entity = entity_config.get(CONF_STATUS, None)
+        if status_entity is not None:
+            add_entity_id(status_entity)
+            cg.add(entity_class.set_status_entity_id(get_entity_id(status_entity)))
 
         cg.add(card_variable.add_item(entity_class))
 
