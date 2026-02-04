@@ -14,18 +14,25 @@ namespace nspanel_lovelace {
  * =============== GridCardEntityItem ===============
  */
 
-class GridCardEntityItem : public CardItem {
+class GridCardEntityItem :
+    public CardItem,
+    public PageItem_Value {
 public:
   GridCardEntityItem(const std::string &uuid, std::shared_ptr<Entity> entity);
   GridCardEntityItem(
-      const std::string &uuid, std::shared_ptr<Entity> entity, 
+      const std::string &uuid, std::shared_ptr<Entity> entity,
       const std::string &display_name);
   // virtual ~GridCardEntityItem() {}
 
   void accept(PageItemVisitor& visitor) override;
+  void on_entity_attribute_change(ha_attr_type attr, const std::string &value) override;
+  const std::string &get_value() const { return this->value_; }
 
 protected:
+  static void state_sensor_fn(StatefulPageItem *me);
+  void set_on_state_callback_(const char *type) override;
   std::string &render_(std::string &buffer) override;
+  uint16_t get_render_buffer_reserve_() const override;
 };
 
 /*
