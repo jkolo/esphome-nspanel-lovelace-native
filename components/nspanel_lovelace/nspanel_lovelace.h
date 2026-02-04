@@ -45,6 +45,7 @@
 #include "page_manager.h"
 #include "card_base.h"
 #include "pages.h"
+#include "brightness_number.h"
 
 namespace esphome {
 namespace nspanel_lovelace {
@@ -129,6 +130,12 @@ public:
 
   bool get_double_tap_to_unlock() const { return this->double_tap_to_unlock_; }
   void set_double_tap_to_unlock(bool value) { this->double_tap_to_unlock_ = value; }
+
+  bool get_brighten_on_wake() const { return this->brighten_on_wake_; }
+  void set_brighten_on_wake(bool value) { this->brighten_on_wake_ = value; }
+
+  uint8_t get_display_active_dim() const { return this->display_active_dim_; }
+  uint8_t get_display_inactive_dim() const { return this->display_inactive_dim_; }
 
   void set_quiet_mode(bool quiet) { this->quiet_mode_ = quiet; }
   bool get_quiet_mode() const { return this->quiet_mode_; }
@@ -258,6 +265,7 @@ protected:
 #endif
 
   bool double_tap_to_unlock_ = false;
+  bool brighten_on_wake_ = false;
   bool quiet_mode_ = false;
 
   uint8_t display_active_dim_ = 100;
@@ -320,6 +328,10 @@ protected:
 
   std::vector<uint8_t> buffer_;
   std::string command_buffer_;
+  std::string last_sent_command_;
+  bool rendering_in_progress_ = false;
+  unsigned long last_render_current_page_request_ = 0;
+  static constexpr unsigned long RENDER_CURRENT_PAGE_COOLDOWN = 100;
 
 #ifdef USE_NSPANEL_TFT_UPLOAD
   uint32_t default_baud_rate_ = 0;

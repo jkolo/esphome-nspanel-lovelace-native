@@ -343,9 +343,14 @@ void NSPanelLovelace::setup() {
           &NSPanelLovelace::on_entity_attribute_update_, 
           entity_id, to_string(ha_attr_type::preset_modes));
       this->subscribe_homeassistant_state_attr(
-          &NSPanelLovelace::on_entity_attribute_update_, 
+          &NSPanelLovelace::on_entity_attribute_update_,
           entity_id, to_string(ha_attr_type::preset_mode));
     }
+
+    // Subscribe to friendly_name for all entities (for display name fallback)
+    this->subscribe_homeassistant_state_attr(
+        &NSPanelLovelace::on_entity_attribute_update_,
+        entity_id, to_string(ha_attr_type::friendly_name));
 
     if (add_state_subscription) {
       this->subscribe_homeassistant_state(
@@ -623,8 +628,18 @@ void NSPanelLovelace::process_command_(const std::string &message) {
     }
 #endif
   } else if (tokens.at(1) == action_type::renderCurrentPage) {
-    ESP_LOGD(TAG, "Received renderCurrentPage request");
-    this->render_current_page_();
+    // The TFT sends this event after receiving a pageType command.
+    // We must NOT call render_current_page_() here as it would send pageType again,
+    // causing an infinite feedback loop. Instead, only re-render the page content.
+    unsigned long now = millis();
+    if ((now - this->last_render_current_page_request_) > RENDER_CURRENT_PAGE_COOLDOWN) {
+      ESP_LOGD(TAG, "Received renderCurrentPage request - updating items only");
+      this->last_render_current_page_request_ = now;
+      // Only re-render page items, not the full page (which would send pageType again)
+      this->render_item_update_();
+    } else {
+      ESP_LOGVV(TAG, "Throttled renderCurrentPage request (cooldown)");
+    }
   }
 
   this->incoming_msg_callback_.call(message);
@@ -738,6 +753,12 @@ void NSPanelLovelace::render_page_(render_page_option d) {
 }
 
 void NSPanelLovelace::render_current_page_() {
+  // Prevent re-entrant rendering (e.g., from page_change_callback_ triggering another render)
+  if (this->rendering_in_progress_) {
+    ESP_LOGD(TAG, "Render current page: already in progress, skipping");
+    return;
+  }
+
   if (this->page_mgr_.pages_empty()) {
     ESP_LOGW(TAG, "Render current page: no pages");
     return;
@@ -747,6 +768,8 @@ void NSPanelLovelace::render_current_page_() {
     // this->render_page_(render_page_option::screensaver_page);
     return;
   }
+
+  this->rendering_in_progress_ = true;
 
   this->command_buffer_.assign("pageType")
       .append(1, SEPARATOR)
@@ -760,6 +783,8 @@ void NSPanelLovelace::render_current_page_() {
 
   // Trigger page change callback
   this->page_change_callback_.call(page->get_uuid());
+
+  this->rendering_in_progress_ = false;
 }
 
 void NSPanelLovelace::render_item_update_() {
@@ -1432,6 +1457,13 @@ void NSPanelLovelace::process_display_command_queue_() {
     this->command_buffer_.assign(this->command_queue_.front());
     this->command_queue_.pop();
     ESP_LOGVV(TAG, "Command un-queued (size: %u)", this->command_queue_.size());
+
+    // Skip duplicate consecutive commands to reduce flickering
+    if (this->command_buffer_ == this->last_sent_command_) {
+      ESP_LOGVV(TAG, "Skipping duplicate command: %s", this->command_buffer_.c_str());
+      this->command_buffer_.clear();
+      return;
+    }
   }
 
   if (!this->quiet_mode_) {
@@ -1453,7 +1485,9 @@ void NSPanelLovelace::process_display_command_queue_() {
   crc_data[0] = static_cast<uint8_t>(crc & 0xFF);
   crc_data[1] = static_cast<uint8_t>((crc >> 8) & 0xFF);
   this->write_array(crc_data.data(), 2);
-  
+
+  // Track last sent command for deduplication
+  this->last_sent_command_ = this->command_buffer_;
   this->command_buffer_.clear();
   this->command_last_sent_ = millis();
 }
@@ -1816,24 +1850,29 @@ void NSPanelLovelace::process_button_press_(
 
   // Screen tapped when on the screensaver, show the default card or use the first card in the config.
   if (internal_id == to_string(page_type::screensaver) && button_type == button_type::bExit) {
-    // todo: make a note of last used card
-    //
-    // config.get("screensaver.defaultCard")
-    // use defaultCard if defaultCard not null
-
-    // _previous_card.clear();
-    // _current_card = action_type::screensaver;
-    // render_card(_current_card);
-
-    // exit screensaver when screen tapped once or twice when double tap is enabled
-    if ((!this->double_tap_to_unlock_ && value == "1") || value >= "2") {
-      this->render_page_(render_page_option::default_page);
+    // Calculate required taps based on configuration
+    // Base: 1 tap to navigate
+    // +1 if double_tap_to_unlock is enabled
+    // +1 if brighten_on_wake is enabled (first tap just brightens)
+    int taps = 1;
+    if (!value.empty()) {
+      taps = std::stoi(value);
     }
-    // screen tapped multiple times
-    else {
-      // todo
-      // int tap_count = std::to_integer(value);
+
+    int required_taps = 1;
+    if (this->double_tap_to_unlock_) required_taps++;
+    if (this->brighten_on_wake_) required_taps++;
+
+    if (taps < required_taps) {
+      // Not enough taps yet - brighten display if brighten_on_wake is enabled
+      if (this->brighten_on_wake_) {
+        this->set_display_dim();  // Wake display by sending current dimmode
+      }
+      return;
     }
+
+    // Enough taps - navigate to default page
+    this->render_page_(render_page_option::default_page);
     return;
   }
 
@@ -1848,7 +1887,8 @@ void NSPanelLovelace::process_button_press_(
   }
 
   if (button_type == button_type::bExit) {
-    this->render_current_page_();
+    // Swipe down gesture - go back to previous page in history
+    this->render_page_(render_page_option::up);
     return;
   }
   
