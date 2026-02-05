@@ -104,10 +104,26 @@ int NSPanelLovelace::upload_by_chunks_(HTTPClient *http, const std::string &url,
       delay(500);  // NOLINT
     }
 
-    this->recv_ret_string_(recv_string, 5000, true);
+    // Retry reading response up to 3 times
+    uint8_t response_retries = 0;
+    while (response_retries < 3) {
+      this->recv_ret_string_(recv_string, this->upload_first_chunk_sent_ ? 1000 : 5000, true);
+      if (!recv_string.empty()) break;
+      response_retries++;
+      ESP_LOGW(TAG, "Empty response, retry %d/3", response_retries);
+      delay(100);  // NOLINT
+    }
+
     if (recv_string[0] != 0x05) { // 0x05 == "ok"
       ESP_LOGD(TAG, "recv_string [%s]",
                format_hex_pretty(reinterpret_cast<const uint8_t *>(recv_string.data()), recv_string.size()).c_str());
+    }
+
+    // handle upload complete signal
+    if (recv_string[0] == 0x88) {
+      ESP_LOGI(TAG, "Nextion signaled upload complete (0x88)");
+      this->content_length_ = 0;  // Mark as complete
+      return range_end + 1;
     }
 
     // handle partial upload request
@@ -121,6 +137,12 @@ int NSPanelLovelace::upload_by_chunks_(HTTPClient *http, const std::string &url,
         this->content_length_ = this->tft_size_ - result;
         return result;
       }
+    }
+
+    // Log warning for unexpected responses but continue - some Nextion devices send non-standard responses
+    if (recv_string[0] != 0x05 && recv_string[0] != 0x08 && recv_string[0] != 0x88) {
+      ESP_LOGW(TAG, "Unexpected response from Nextion (continuing anyway): [%s]",
+               format_hex_pretty(reinterpret_cast<const uint8_t *>(recv_string.data()), recv_string.size()).c_str());
     }
 
     recv_string.clear();

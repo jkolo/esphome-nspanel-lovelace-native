@@ -132,7 +132,17 @@ int NSPanelLovelace::upload_by_chunks_(esp_http_client_handle_t http_client, uin
     if (read_len > 0) {
       this->write_array(buffer, buffer_size);
       App.feed_wdt();
-      this->recv_ret_string_(recv_string, this->upload_first_chunk_sent_ ? 500 : 5000, true);
+
+      // Retry reading response up to 3 times
+      uint8_t response_retries = 0;
+      while (response_retries < 3) {
+        this->recv_ret_string_(recv_string, this->upload_first_chunk_sent_ ? 1000 : 5000, true);
+        if (!recv_string.empty()) break;
+        response_retries++;
+        ESP_LOGW(TAG, "Empty response, retry %d/3", response_retries);
+        vTaskDelay(pdMS_TO_TICKS(100));
+      }
+
       this->content_length_ -= read_len;
       const float upload_percentage = 100.0f * (this->tft_size_ - this->content_length_) / this->tft_size_;
 #ifdef USE_PSRAM
@@ -176,13 +186,19 @@ int NSPanelLovelace::upload_by_chunks_(esp_http_client_handle_t http_client, uin
         allocator.deallocate(buffer, 4096);
         buffer = nullptr;
         return range_end + 1;
-      } else if (recv_string[0] != 0x05 && recv_string[0] != 0x08) {  // 0x05 == "ok"
-        ESP_LOGE(TAG, "Invalid response from Nextion: [%s]",
-                 format_hex_pretty(reinterpret_cast<const uint8_t *>(recv_string.data()), recv_string.size()).c_str());
-        // Deallocate buffer
+      } else if (recv_string[0] == 0x88) {
+        // Nextion signals upload complete
+        ESP_LOGI(TAG, "Nextion signaled upload complete (0x88)");
+        // Deallocate and return success
         allocator.deallocate(buffer, 4096);
         buffer = nullptr;
-        return -1;
+        this->content_length_ = 0;  // Mark as complete
+        return range_end + 1;
+      } else if (recv_string[0] != 0x05 && recv_string[0] != 0x08) {  // 0x05 == "ok"
+        // Log warning but continue - some Nextion devices send non-standard responses
+        ESP_LOGW(TAG, "Unexpected response from Nextion (continuing anyway): [%s]",
+                 format_hex_pretty(reinterpret_cast<const uint8_t *>(recv_string.data()), recv_string.size()).c_str());
+        // Don't return -1, just continue with next chunk
       }
 
       recv_string.clear();
