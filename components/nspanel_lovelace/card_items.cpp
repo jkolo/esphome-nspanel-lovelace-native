@@ -151,6 +151,13 @@ EntitiesCardEntityItem::EntitiesCardEntityItem(
 
 void EntitiesCardEntityItem::accept(PageItemVisitor& visitor) { visitor.visit(*this); }
 
+void EntitiesCardEntityItem::set_power_color(uint8_t r, uint8_t g, uint8_t b) {
+  // Convert RGB888 to RGB565 format used by NSPanel
+  // RGB565: 5 bits red, 6 bits green, 5 bits blue
+  this->power_color_ = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
+  this->power_color_set_ = true;
+}
+
 void EntitiesCardEntityItem::on_entity_attribute_change(
     ha_attr_type attr, const std::string &value) {
   StatefulPageItem::on_entity_attribute_change(attr, value);
@@ -442,7 +449,23 @@ void EntitiesCardEntityItem::set_on_state_callback_(const char *type) {
 
 std::string &EntitiesCardEntityItem::render_(std::string &buffer) {
   CardItem::render_(buffer);
-  return PageItem_Value::render_(buffer);
+  PageItem_Value::render_(buffer);
+
+  // For cardPower entities, append color and speed if set
+  if (this->power_color_set_ || this->power_speed_set_) {
+    buffer.append(1, SEPARATOR);
+    // Append color (RGB565)
+    if (this->power_color_set_) {
+      buffer.append(std::to_string(this->power_color_));
+    }
+    buffer.append(1, SEPARATOR);
+    // Append speed (-100 to 100)
+    if (this->power_speed_set_) {
+      buffer.append(std::to_string(this->power_speed_));
+    }
+  }
+
+  return buffer;
 }
 
 uint16_t EntitiesCardEntityItem::get_render_buffer_reserve_() const {

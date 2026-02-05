@@ -133,6 +133,8 @@ CONF_VALUE = "value"
 CONF_FONT = "font"
 CONF_ACTION_NAME = "action_name"
 CONF_STATUS = "status"
+CONF_COLOR = "color"
+CONF_SPEED = "speed"
 CONF_SLEEP_TIMEOUT = "sleep_timeout"
 
 FONT_OPTIONS = ["small", "medium-icon", "medium"]
@@ -263,12 +265,9 @@ def get_icon_hex(iconLookup: str) -> Union[str, None]:
 
 def valid_icon_value(value):
     if isinstance(value, str):
-        # Check for common mistakes
+        # Strip 'mdi:' prefix if present (for Home Assistant compatibility)
         if value.startswith('mdi:'):
-            raise cv.Invalid(
-                f"Icon '{value}' uses unsupported 'mdi:' prefix. "
-                f"Use '{value[4:]}' instead (e.g., 'solar-panel' not 'mdi:solar-panel')"
-            )
+            value = value[4:]
         if isinstance(get_icon_hex(value), str):
             return value
         raise cv.Invalid(
@@ -307,6 +306,17 @@ def valid_font(value):
     """Validate that a given font value is valid."""
     if value not in FONT_OPTIONS:
         raise cv.Invalid(f"Font must be one of {FONT_OPTIONS}, got '{value}'")
+    return value
+
+def valid_rgb_color(value):
+    """Validate RGB color array [R, G, B] where each value is 0-255."""
+    if not isinstance(value, list):
+        raise cv.Invalid(f"Color must be a list [R, G, B], got '{type(value).__name__}'")
+    if len(value) != 3:
+        raise cv.Invalid(f"Color must have exactly 3 values [R, G, B], got {len(value)} values")
+    for i, component in enumerate(value):
+        if not isinstance(component, int) or component < 0 or component > 255:
+            raise cv.Invalid(f"Color component {i} must be an integer 0-255, got '{component}'")
     return value
 
 def valid_entity_id(entity_type_allowlist: list[str] = None):
@@ -417,6 +427,14 @@ SCHEMA_CARD_ENTITY = cv.Schema({
     cv.Optional(CONF_STATUS): valid_entity_id(),
 })
 
+# Extended schema for cardPower entities with color and speed
+SCHEMA_CARD_POWER_ENTITY = SCHEMA_CARD_ENTITY.extend({
+    # RGB color for the power flow visualization [R, G, B]
+    cv.Optional(CONF_COLOR): valid_rgb_color,
+    # Speed of the power flow animation (-100 to 100, negative = reverse)
+    cv.Optional(CONF_SPEED): cv.int_range(min=-100, max=100),
+})
+
 SCHEMA_CARD_BASE = cv.Schema({
     cv.Optional(CONF_ID): valid_uuid,
     cv.Optional(CONF_CARD_TITLE): cv.string,
@@ -443,6 +461,8 @@ def get_card_entities_length_limits(card_type: str, model: str = 'eu') -> list[i
         return [1,2]
     if (card_type == CARD_MEDIA):
         return [0,8]
+    if (card_type == CARD_POWER):
+        return [0,6]  # cardPower supports up to 6 entities for power flow visualization
     return [0,0]
 
 def validate_config(config):
@@ -573,7 +593,7 @@ CONFIG_SCHEMA = cv.All(
                     cv.Required(CONF_CARD_MEDIA_ENTITY_ID): valid_entity_id(['media_player'])
                 }),
                 CARD_POWER: SCHEMA_CARD_BASE.extend({
-                    cv.Optional(CONF_CARD_ENTITIES): cv.ensure_list(SCHEMA_CARD_ENTITY)
+                    cv.Optional(CONF_CARD_ENTITIES): cv.ensure_list(SCHEMA_CARD_POWER_ENTITY)
                 }),
                 CARD_UNLOCK: SCHEMA_CARD_BASE.extend({
                     cv.Required(CONF_CARD_UNLOCK_ENTITY_ID): valid_entity_id(['lock'])
@@ -714,6 +734,16 @@ def gen_card_entities(entities_config, card_class: cg.MockObjClass, card_variabl
         if status_entity is not None:
             add_entity_id(status_entity)
             cg.add(entity_class.set_status_entity_id(get_entity_id(status_entity)))
+
+        # Set color for cardPower entities (RGB array [R, G, B])
+        color = entity_config.get(CONF_COLOR, None)
+        if color is not None:
+            cg.add(entity_class.set_power_color(color[0], color[1], color[2]))
+
+        # Set speed for cardPower entities (-100 to 100)
+        speed = entity_config.get(CONF_SPEED, None)
+        if speed is not None:
+            cg.add(entity_class.set_power_speed(speed))
 
         cg.add(card_variable.add_item(entity_class))
 

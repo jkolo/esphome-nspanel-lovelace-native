@@ -78,10 +78,24 @@ public:
   void set_status_entity_id(std::shared_ptr<Entity> entity) { this->status_entity_ = std::move(entity); }
   std::shared_ptr<Entity> get_status_entity() const { return this->status_entity_; }
 
+  // Set power flow color for cardPower entities (RGB components)
+  void set_power_color(uint8_t r, uint8_t g, uint8_t b);
+  bool has_power_color() const { return this->power_color_set_; }
+  uint16_t get_power_color() const { return this->power_color_; }
+
+  // Set power flow speed for cardPower entities (-100 to 100)
+  void set_power_speed(int8_t speed) { this->power_speed_ = speed; this->power_speed_set_ = true; }
+  bool has_power_speed() const { return this->power_speed_set_; }
+  int8_t get_power_speed() const { return this->power_speed_; }
+
 protected:
   std::string value_override_;             // Static value override
   std::string action_name_;                // Custom action label for scripts
   std::shared_ptr<Entity> status_entity_;  // Entity to track for navigate items
+  uint16_t power_color_ = 0;               // RGB565 color for cardPower
+  int8_t power_speed_ = 0;                 // Speed for cardPower animation (-100 to 100)
+  bool power_color_set_ = false;           // Whether power_color was explicitly set
+  bool power_speed_set_ = false;           // Whether power_speed was explicitly set
 
   static void state_generic_fn(StatefulPageItem *me);
   static void state_on_off_fn(StatefulPageItem *me);
