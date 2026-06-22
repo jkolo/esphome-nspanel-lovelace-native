@@ -826,8 +826,7 @@ async def to_code(config):
         if core.CORE.using_arduino:
             cg.add_library("WiFiClientSecure", None)
             cg.add_library("HTTPClient", None)
-        elif core.CORE.using_esp_idf:
-            ## todo: Remove this condition by esphome version 2026.6.x
+        elif core.CORE.target_framework == "esp-idf":
             if hasattr(esp32, "include_builtin_idf_component"):
                 esp32.include_builtin_idf_component("esp_http_client")
             esp32.add_idf_sdkconfig_option("CONFIG_ESP_TLS_INSECURE", True)
@@ -1161,4 +1160,4 @@ async def to_code(config):
 # if CORE.using_arduino:
 #     cg.add_library("WiFi", None)
 # else:
-#     if CORE.using_esp_idf:
+#     if CORE.target_framework == "esp-idf":
