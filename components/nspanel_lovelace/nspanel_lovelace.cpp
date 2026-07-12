@@ -113,24 +113,11 @@ void NSPanelLovelace::setup() {
 #endif
   // todo: create entity for weather instead, so others can subscribe
   if (!this->weather_entity_id_.empty()) {
-    // Check if this is a template sensor (sensor.*) or a weather entity (weather.*)
     // Home Assistant 2024.4+ removed the forecast attribute from weather entities.
-    // The recommended workaround is to use a template sensor that calls the
-    // weather.get_forecasts service and exposes the forecast as an attribute.
-    // See README.md for the template sensor configuration example.
-    bool is_template_sensor = this->weather_entity_id_.rfind("sensor.", 0) == 0;
+    // Forecast data is pushed in via the set_weather_forecast_data service, called
+    // from an HA automation. See README.md for the automation example.
 
-    if (!is_template_sensor) {
-      // Using a weather.* entity - this won't work in HA 2024.4+ for forecast data
-      ESP_LOGW(TAG, "Weather entity '%s' detected. Forecast will NOT work in Home Assistant 2024.4+.",
-               this->weather_entity_id_.c_str());
-      ESP_LOGW(TAG, "Please use a template sensor workaround. See README.md for details.");
-    } else {
-      ESP_LOGD(TAG, "Template sensor '%s' detected for weather. Forecast attribute will be used.",
-               this->weather_entity_id_.c_str());
-    }
-
-    // Subscribe to state and temperature attributes (works for both entity types)
+    // Subscribe to state and temperature attributes
     // state provides the information for the icon
     this->subscribe_homeassistant_state(
         &NSPanelLovelace::on_weather_state_update_, this->weather_entity_id_);
@@ -140,12 +127,6 @@ void NSPanelLovelace::setup() {
     this->subscribe_homeassistant_state(
         &NSPanelLovelace::on_weather_temperature_unit_update_,
         this->weather_entity_id_, to_string(ha_attr_type::temperature_unit));
-
-    #ifndef USE_NSPANEL_WEATHER_SERVICE
-        this->subscribe_homeassistant_state(
-            &NSPanelLovelace::on_weather_forecast_update_,
-            this->weather_entity_id_, to_string(ha_attr_type::forecast));
-    #endif
   }
 
   #ifdef USE_NSPANEL_WEATHER_SERVICE
