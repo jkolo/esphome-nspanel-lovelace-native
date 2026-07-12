@@ -125,6 +125,29 @@ void Entity::set_attribute(ha_attr_type attr, const std::string &value) {
         std::stoi(value),
         {static_cast<double>(min_mireds), static_cast<double>(max_mireds)},
         {0, 100}))));
+  } else if (attr == ha_attr_type::color_temp_kelvin) {
+    // HA removed the mireds color_temp/min_mireds/max_mireds attributes in
+    // favour of color_temp_kelvin/min_color_temp_kelvin/max_color_temp_kelvin.
+    // Kelvin is the inverse of mireds (higher kelvin = cooler), so the scale
+    // is deliberately reversed to keep slider position 0=cooler/100=warmer,
+    // matching the mireds branch above. Derived value is stored under
+    // color_temp (not color_temp_kelvin) so rendering code only ever reads
+    // one normalized 0-100 key regardless of which unit the light reports;
+    // notify explicitly under that key and return early since the generic
+    // notify below would otherwise fire for color_temp_kelvin instead.
+    auto &minstr = this->get_attribute(ha_attr_type::min_color_temp_kelvin);
+    auto &maxstr = this->get_attribute(ha_attr_type::max_color_temp_kelvin);
+    uint16_t min_kelvin = minstr.empty() ? 2000 : std::stoi(minstr);
+    uint16_t max_kelvin = maxstr.empty() ? 6500 : std::stoi(maxstr);
+    this->attributes_[attr] = value;
+    this->attributes_[ha_attr_type::color_temp] = std::to_string(static_cast<int>(round(scale_value(
+        std::stoi(value),
+        {static_cast<double>(max_kelvin), static_cast<double>(min_kelvin)},
+        {0, 100}))));
+    if (this->enable_notifications_) {
+      this->notify_attribute_change(ha_attr_type::color_temp, this->attributes_[ha_attr_type::color_temp]);
+    }
+    return;
   } else if (attr == ha_attr_type::supported_color_modes ||
       attr == ha_attr_type::effect_list ||
       attr == ha_attr_type::preset_modes ||

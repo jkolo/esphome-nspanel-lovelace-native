@@ -154,6 +154,17 @@ void NSPanelLovelace::setup() {
       this->subscribe_homeassistant_state_attr(
         &NSPanelLovelace::on_entity_attribute_update_,
         entity_id, to_string(ha_attr_type::color_temp));
+      // HA removed mireds color_temp for most lights in favour of kelvin;
+      // subscribe to both so either unit works depending on the light.
+      this->subscribe_homeassistant_state_attr(
+        &NSPanelLovelace::on_entity_attribute_update_,
+        entity_id, to_string(ha_attr_type::min_color_temp_kelvin));
+      this->subscribe_homeassistant_state_attr(
+        &NSPanelLovelace::on_entity_attribute_update_,
+        entity_id, to_string(ha_attr_type::max_color_temp_kelvin));
+      this->subscribe_homeassistant_state_attr(
+        &NSPanelLovelace::on_entity_attribute_update_,
+        entity_id, to_string(ha_attr_type::color_temp_kelvin));
       // need to subscribe to brightness to know if brightness is supported
       this->subscribe_homeassistant_state_attr(
           &NSPanelLovelace::on_entity_attribute_update_, 
@@ -2127,6 +2138,35 @@ void NSPanelLovelace::process_button_press_(
     if (value.empty()) return;
     auto entity = this->get_entity_(entity_id);
     if (entity == nullptr) return;
+    // HA removed mireds color_temp for most lights in favour of kelvin;
+    // prefer kelvin whenever the entity has reported a kelvin range.
+    if (entity->has_attribute(ha_attr_type::min_color_temp_kelvin) ||
+        entity->has_attribute(ha_attr_type::max_color_temp_kelvin)) {
+      auto &minstr = entity->get_attribute(ha_attr_type::min_color_temp_kelvin);
+      auto &maxstr = entity->get_attribute(ha_attr_type::max_color_temp_kelvin);
+      uint16_t min_kelvin = minstr.empty() ? 2000 : std::stoi(minstr);
+      uint16_t max_kelvin = maxstr.empty() ? 6500 : std::stoi(maxstr);
+      if (min_kelvin >= max_kelvin) {
+        ESP_LOGW(TAG, "min/max kelvin range invalid %i>=%i", min_kelvin, max_kelvin);
+        min_kelvin = 2000;
+        max_kelvin = 6500;
+      }
+
+      this->call_ha_service_(
+        entity_type,
+        ha_action_type::turn_on,
+        {{
+          {to_string(ha_attr_type::entity_id), entity_id},
+          // scale 0-100 from slider to kelvin range of the light, reversed
+          // since higher kelvin = cooler (opposite of mireds)
+          {to_string(ha_attr_type::color_temp_kelvin), std::to_string(
+            static_cast<int>(
+              scale_value(std::stoi(value), {0, 100},
+              {static_cast<double>(max_kelvin), static_cast<double>(min_kelvin)})
+            ))}
+        }});
+      return;
+    }
     auto &minstr = entity->get_attribute(ha_attr_type::min_mireds);
     auto &maxstr = entity->get_attribute(ha_attr_type::max_mireds);
     uint16_t min_mireds = minstr.empty() ? 153 : std::stoi(minstr);
@@ -2136,10 +2176,10 @@ void NSPanelLovelace::process_button_press_(
       min_mireds = 153;
       max_mireds = 500;
     }
-    
+
     this->call_ha_service_(
-      entity_type, 
-      ha_action_type::turn_on, 
+      entity_type,
+      ha_action_type::turn_on,
       {{
         {to_string(ha_attr_type::entity_id), entity_id},
         // scale 0-100 from slider to color range of the light
