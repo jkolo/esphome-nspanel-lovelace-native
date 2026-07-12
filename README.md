@@ -65,7 +65,7 @@ nspanel_lovelace:
     brighten_on_wake: false      # First tap brightens display, second tap unlocks
     timezone_offset: 0           # Offset in seconds for time display
     weather:
-      entity_id: sensor.weather_forecast_daily
+      entity_id: weather.home # Your weather entity; forecast data is pushed via HA automation, see "Known Issues" below
 ```
 
 ### Quiet Logging
@@ -184,13 +184,12 @@ PRs to expand the functionality or fix bugs are very welcome!
 This issue is due to the `forecast` attribute being removed from weather entities. There is currently no alternative way to fetch this data with the current ESPHome functionality but I hope to get this fixed (see [this feature request](https://github.com/esphome/feature-requests/issues/2703)).
 More info on the issue can be [found here](https://github.com/olicooper/esphome-nspanel-lovelace-native/issues/8).
 
-**Solution**: Use the `service` forecast method to manually push weather data to the panel.
+**Solution**: Forecast data is pushed to the panel via a Home Assistant automation and the `set_weather_forecast_data` service.
 1. Update your ESPHome configuration:
     ```yaml
       screensaver:
         weather:
           entity_id: weather.home # Change this to your weather entity
-          forecast_method: service
     ```
 2. Add an automation to Home Assistant to push the forecast:
     ```yaml
@@ -238,53 +237,11 @@ More info on the issue can be [found here](https://github.com/olicooper/esphome-
               {% endif %}
             {% endfor %}
             {{- ns.items }}
-      - action: esphome.nspanel_set_weather_forecast_data # Change this to your NSPanel 'set_weather_forecast_data' action/service name. This can be found in HA developer tools > actions (after the nspanel has been re-configured to use the 'service' forecast_method and has connected to HA).
+      - action: esphome.nspanel_set_weather_forecast_data # Change this to your NSPanel 'set_weather_forecast_data' action/service name. This can be found in HA developer tools > actions (once the nspanel has a 'weather' entity configured and has connected to HA).
         data:
           forecast: "{{ forecast }}"
     mode: single
     ```
-
-**Alternative Workaround (deprecated)**: Add a template sensor to your Home Assistant configuration (changing `weather.home` to your actual weather entity_id) then update the `weather` `entity_id` in your esphome config to the `unique_id` seen below (i.e. `sensor.weather_forecast_daily`).
-
-```yaml
-template:
-  - trigger:
-      - platform: time_pattern
-        minutes: /30
-      - platform: homeassistant
-        event: start
-      - platform: event
-        event_type: event_template_reloaded
-    action:
-      - service: weather.get_forecasts
-        data:
-          type: daily
-        target:
-          entity_id: weather.home # Change this to your weather entity
-        response_variable: data
-    sensor:
-      - name: Weather Forecast Daily
-        unique_id: weather_forecast_daily # Use this id in your esphome config (screensaver -> weather -> entity_id)
-        state: "{{ states('weather.home') }}" # Change this to your weather entity
-        attributes:
-          temperature: "{{ state_attr('weather.home', 'temperature') }}" # Change this to your weather entity
-          temperature_unit: "{{ state_attr('weather.home', 'temperature_unit') }}" # Change this to your weather entity
-          # Change 'weather.home' below to your weather entity
-          forecast: >
-            {%- with ns = namespace(arr=[],obj={}) -%}
-            {%- for n in data['weather.home'].forecast[:5] -%}
-              {%- for k, v in n | items -%}
-                {%- if k == "datetime" -%}
-                  {%- set ns.obj = dict(ns.obj | items, **{k: as_datetime(v, "0" | as_datetime) | as_local | as_timestamp | timestamp_custom('%Y-%m-%dT%H:%M:%S')}) -%}
-                {%- elif k == "condition" or k == "temperature" -%}
-                  {%- set ns.obj = dict(ns.obj | items, **{k: v}) -%}
-                {%- endif -%}
-              {%- endfor -%}
-              {%- if (ns.obj.items() | length) == 3 and ns.obj.datetime -%}
-                {%- set ns.arr = ns.arr + [ns.obj] -%}
-              {%- endif -%}
-            {%- endfor %}{{ns.arr}}{% endwith -%}
-```
 
 # License
 

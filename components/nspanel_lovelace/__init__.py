@@ -418,7 +418,7 @@ SCHEMA_SCREENSAVER = cv.Schema({
     cv.Optional(CONF_SCREENSAVER_TIMEZONE_OFFSET, default=0): cv.int_,
     cv.Optional(CONF_SCREENSAVER_WEATHER): cv.Schema({
         cv.Required(CONF_ENTITY_ID): valid_entity_id(),
-        cv.Optional(CONF_SCREENSAVER_FORECAST_METHOD, default="template_sensor"): cv.one_of("template_sensor", "service"),
+        cv.Optional(CONF_SCREENSAVER_FORECAST_METHOD, default="service"): cv.one_of("service"),
         cv.Optional(CONF_SCREENSAVER_WEATHER_ICON_COLOR): valid_color,
     }),
     cv.Optional(CONF_SCREENSAVER_STATUS_ICON_LEFT): SCHEMA_STATUS_ICON,
@@ -967,15 +967,8 @@ async def to_code(config):
             weather_config = screensaver_config[CONF_SCREENSAVER_WEATHER]
             if CONF_ENTITY_ID in weather_config:
                 cg.add(nspanel.set_weather_entity_id(weather_config[CONF_ENTITY_ID]))
-            if CONF_SCREENSAVER_FORECAST_METHOD in weather_config:
-                if weather_config[CONF_SCREENSAVER_FORECAST_METHOD] == "service":
-                    cg.add_define("USE_API_CUSTOM_SERVICES")
-                    cg.add_define("USE_NSPANEL_WEATHER_SERVICE")
-                else:
-                    _LOGGER.warning(
-                        "forecast_method 'template_sensor' is deprecated and will be removed in esphome 2026.6. "
-                        "Please use forecast_method 'service' instead (see the README for the required HA automation template)."
-                    )
+                cg.add_define("USE_API_CUSTOM_SERVICES")
+                cg.add_define("USE_NSPANEL_WEATHER_SERVICE")
             icon_color = weather_config.get(CONF_SCREENSAVER_WEATHER_ICON_COLOR, None)
             screensaver_items = []
             for i in range(0,  get_screensaver_weather_item_count(screensaver_config)):
