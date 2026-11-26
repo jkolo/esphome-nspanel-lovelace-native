@@ -39,8 +39,8 @@ nspanel_lovelace:
     # brighten_on_wake: true
     weather:
       entity_id: !secret weather_entity_id
-      ## NOTE: Please see README for more info on weather 'forecast_method' options. Default is 'template_sensor' (deprecated).
-      ## This option uses a Home Assistant action to send forecast data to the nspanel (see README for the HA automation template).
+      ## The forecast is pushed by a Home Assistant action (see README for the HA automation template).
+      ## 'service' is the only (and default) forecast_method.
       forecast_method: service
   cards:
     - type: cardGrid

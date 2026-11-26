@@ -746,7 +746,7 @@ void ChartCard::on_entity_state_change(const std::string &state) {
   // If conversion failed, silently ignore (non-numeric state)
 }
 
-void ChartCard::on_entity_attribute_change(ha_attr_type attr, const std::string &value) {
+void ChartCard::on_entity_attribute_change(ha_attr_type attr, const psram_string &value) {
   // Chart card doesn't use attributes currently
 }
 

@@ -58,7 +58,7 @@ public:
   virtual ~CardItem() {}
 
   void accept(PageItemVisitor& visitor) override;
-  void on_entity_attribute_change(ha_attr_type attr, const std::string &value) override;
+  void on_entity_attribute_change(ha_attr_type attr, const psram_string &value) override;
 
 protected:
   // output: type~internalName~icon~iconColor~displayName~

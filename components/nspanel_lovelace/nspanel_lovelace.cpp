@@ -1834,7 +1834,7 @@ void NSPanelLovelace::process_button_press_(
     // +1 if brighten_on_wake is enabled (first tap just brightens)
     int taps = 1;
     if (!value.empty()) {
-      taps = std::stoi(value);
+      taps = str_to_int(value);
     }
 
     int required_taps = 1;

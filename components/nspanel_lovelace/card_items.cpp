@@ -43,11 +43,11 @@ GridCardEntityItem::GridCardEntityItem(
 void GridCardEntityItem::accept(PageItemVisitor& visitor) { visitor.visit(*this); }
 
 void GridCardEntityItem::on_entity_attribute_change(
-    ha_attr_type attr, const std::string &value) {
+    ha_attr_type attr, const psram_string &value) {
   CardItem::on_entity_attribute_change(attr, value);
 
   if (attr == ha_attr_type::unit_of_measurement) {
-    this->set_value_postfix(value);
+    this->set_value_postfix(std::string(value.c_str(), value.size()));
   }
 
   if (this->on_state_callback_ && this->is_type(entity_type::sensor)) {

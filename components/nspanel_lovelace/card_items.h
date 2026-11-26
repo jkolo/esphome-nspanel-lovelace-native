@@ -25,7 +25,7 @@ public:
   // virtual ~GridCardEntityItem() {}
 
   void accept(PageItemVisitor& visitor) override;
-  void on_entity_attribute_change(ha_attr_type attr, const std::string &value) override;
+  void on_entity_attribute_change(ha_attr_type attr, const psram_string &value) override;
   const std::string &get_value() const { return this->value_; }
 
   // Set static value override (replaces entity state display)
