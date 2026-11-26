@@ -15,6 +15,10 @@
 // #include <regex>
 #include "esphome/core/application.h"
 #include "esphome/core/helpers.h"
+// ESPHome 2026.11: helpers.h no longer re-exports alloc_helpers.h (str_snprintf, format_hex)
+#if __has_include("esphome/core/alloc_helpers.h")
+#include "esphome/core/alloc_helpers.h"
+#endif
 #include "esphome/core/util.h"
 #include "esphome/core/version.h"
 #include "esphome/components/json/json_util.h"
@@ -2463,7 +2467,8 @@ void NSPanelLovelace::call_ha_service_(
   api::HomeassistantServiceResponse resp;
 #endif
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026,1,0)
-  resp.service = esphome::StringRef(service);
+  // decltype: ESPHome 2026.11 made these fields ProgmemStringRef, constructed explicitly from a StringRef
+  resp.service = decltype(resp.service)(esphome::StringRef(service));
 #elif ESPHOME_VERSION_CODE >= VERSION_CODE(2025,8,0)
   resp.set_service(esphome::StringRef(service));
 #else
@@ -2484,7 +2489,7 @@ void NSPanelLovelace::call_ha_service_(
   for (auto &it : data) {
     api::HomeassistantServiceMap kv;
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026,1,0)
-    kv.key = esphome::StringRef(it.first);
+    kv.key = decltype(kv.key)(esphome::StringRef(it.first));
 #elif ESPHOME_VERSION_CODE >= VERSION_CODE(2025,8,0)
     kv.set_key(esphome::StringRef(it.first));
 #else
@@ -2492,7 +2497,7 @@ void NSPanelLovelace::call_ha_service_(
 #endif
 
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026,1,0)
-    kv.value = esphome::StringRef(it.second);
+    kv.value = decltype(kv.value)(esphome::StringRef(it.second));
 #else
     kv.value = it.second;
 #endif
@@ -2505,7 +2510,7 @@ void NSPanelLovelace::call_ha_service_(
   for (auto &it : data_template) {
     api::HomeassistantServiceMap kv;
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026,1,0)
-    kv.key = esphome::StringRef(it.first);
+    kv.key = decltype(kv.key)(esphome::StringRef(it.first));
 #elif ESPHOME_VERSION_CODE >= VERSION_CODE(2025,8,0)
     kv.set_key(esphome::StringRef(it.first));
 #else
@@ -2513,7 +2518,7 @@ void NSPanelLovelace::call_ha_service_(
 #endif
 
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026,1,0)
-    kv.value = esphome::StringRef(it.second);
+    kv.value = decltype(kv.value)(esphome::StringRef(it.second));
 #else
     kv.value = it.second;
 #endif

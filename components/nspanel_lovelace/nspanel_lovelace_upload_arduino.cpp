@@ -8,6 +8,10 @@
 #include <esp_heap_caps.h>
 
 #include "esphome/core/application.h"
+// ESPHome 2026.11: helpers.h no longer re-exports alloc_helpers.h (format_hex_pretty)
+#if __has_include("esphome/core/alloc_helpers.h")
+#include "esphome/core/alloc_helpers.h"
+#endif
 #include "esphome/core/util.h"
 #include "esphome/core/log.h"
 #include "esphome/components/network/util.h"
